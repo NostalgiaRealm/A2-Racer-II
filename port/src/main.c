@@ -3634,14 +3634,14 @@ int main(int argc, char **argv)
             }
 
             /* The finish camera (mode 3's begin, 0x4154d0): camera [0x4a708c]
-             * looks at the player's car 20 units up (0x4477f0) from the point
-             * of the chunk the player finished on (vehicle record +0x18,
+             * looks back at the player's car 20 units up (0x4477f0) from the
+             * point three chunks past the one the player finished on (vehicle record +0x18,
              * chunk record +0x24 via the 0x4e5d2c map), 40 units up
              * (0x4474f0), and is made active (change_active_camera(5)). It
              * stays until the race ends. */
             if (fin_chunk >= 0 && !ar) {
                 float cp[3];
-                if (a2_scene_chunk_point(scene, fin_chunk, cp)) {
+                if (a2_scene_chunk_point(scene, (fin_chunk + 3) % scene_chunks, cp)) {
                     float dx = car.x - cp[0], dy = (car.y + 20.0f) - (cp[1] + 40.0f),
                           dz = car.z - cp[2];
                     cam.pos[0] = cp[0];
@@ -4236,6 +4236,8 @@ int main(int argc, char **argv)
         int near_chunk = ar && ar->mode == AR_END ? a2_scene_nearest_chunk(scene, cam.pos[0], cam.pos[2])
                          : drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z)
                                     : a2_scene_nearest_chunk(scene, cam.pos[0], cam.pos[2]);
+        int still_cam = drive_mode && (ar ? ar->mode == AR_FINISH : fin_chunk >= 0);
+        a2_scene_keep_clear(scene, cam.pos[0], cam.pos[2], still_cam ? 150.0f : 0.0f);
         a2_scene_draw(scene, near_chunk, radius, show_objects);
         if (show_rails)
             a2_scene_draw_rails(scene, near_chunk, radius);
@@ -4275,6 +4277,9 @@ int main(int argc, char **argv)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, flag_tex);
+            /* its 16 x 10 texels are the squares: no smoothing between them */
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
             for (int r = 0; r < 10; r++) {
                 glBegin(GL_TRIANGLE_STRIP);
                 for (int c = 0; c <= 16; c++)

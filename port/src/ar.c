@@ -453,7 +453,8 @@ void a2_ar_finish(a2_ar *ar, const a2_drive *d, int chunk, int place, int total_
         ar->new_money = 999999;
     float p[3];
     ar->fly_wp = a2_aiw_side_wp(ar->aiw, chunk, 0, 1);
-    if (a2_scene_chunk_point(ar->scene, chunk, p)) {
+    /* 0x40be00: from three chunks on, looking back */
+    if (a2_scene_chunk_point(ar->scene, (chunk + 3) % a2_aiw_chunk_count(ar->aiw), p)) {
         ar->cam[0] = p[0];
         ar->cam[1] = p[1] + 50.0f;
         ar->cam[2] = p[2];
@@ -712,10 +713,13 @@ void a2_ar_hud(const a2_ar *ar, int w, int h, const a2_drive *d, int damage, flo
         static const char *const L[4] = {"KASSE", "PREISGELD", "STRAFEN", "NEUE KASSE"};
         static const float AT[4] = {120, 170, 220, 300};
         int v[4] = {ar->budget, ar->prize, ar->fines, ar->new_money};
+        glColor4f(1.0f, 1.0f, 1.0f, 0.5f); /* 0x40dda0: the mean of plate and picture */
         pic(ar, 148, x + 64, Y + 109);
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+        pic(ar, 158, x + 80, Y + 277);
         for (int i = 0; i < 4; i++) {
             text(ar, 2, L[i], x + 74, Y + AT[i]);
-            snprintf(s, sizeof s, "%s%d", i == 1 ? "+" : i == 2 ? "-" : "", v[i]);
+            snprintf(s, sizeof s, "%s%6d", i == 1 ? "+" : i == 2 ? "-" : "", v[i]);
             text(ar, 2, s, x + (i == 0 || i == 3 ? 408 : 385), Y + AT[i]);
         }
     }

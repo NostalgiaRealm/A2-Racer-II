@@ -92,6 +92,9 @@ void a2_scene_objects_step(a2_scene *s, int lo, int hi, float dt);
 /* Clock for the animated props: the two traffic lights and three roadworks
  * arrows, the only anims in the game with more than one frame that are placed
  * as objects.  Pass the race or wall clock in seconds. */
+/* leave out the scenery within r of a fixed camera: a post right before the
+ * finish camera would cover the picture; r 0 draws everything */
+void a2_scene_keep_clear(a2_scene *s, float x, float z, float r);
 void a2_scene_set_anim_time(a2_scene *s, float seconds);
 int a2_scene_lane_point(const a2_scene *s, int chunk, int lane, float out[3]);
 /* Index of the lane in `chunk` whose waypoint is nearest (x, z), or -1. */

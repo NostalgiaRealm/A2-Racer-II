@@ -107,7 +107,8 @@ struct a2_scene {
 
     instance *instances;
     int instance_count;
-    float anim_time;       /* seconds, for the animated props */
+    float anim_time;
+    float clear_x, clear_z, clear_r; /* no scenery this near (a fixed camera) */       /* seconds, for the animated props */
     unsigned shadow_tex;
     float shadow_half[2]; /* Autobahn Raser's own plate, half its size */   /* S_SHADOW_ANIM's texture, 0 until loaded */
     int *chunk_inst_first; /* instances sorted by chunk */
@@ -1067,6 +1068,13 @@ int a2_scene_chunk_count(const a2_scene *s)
     return s ? (int)s->chunk_count : 0;
 }
 
+void a2_scene_keep_clear(a2_scene *s, float x, float z, float r)
+{
+    s->clear_x = x;
+    s->clear_z = z;
+    s->clear_r = r;
+}
+
 void a2_scene_set_anim_time(a2_scene *s, float seconds)
 {
     if (s)
@@ -1650,6 +1658,9 @@ void a2_scene_draw(const a2_scene *s, int near_chunk, int radius, int show_objec
             for (int k = 0; k < s->chunk_inst_count[c]; k++) {
                 const instance *in = &s->instances[s->chunk_inst_first[c] + k];
                 if (in->hidden)
+                    continue;
+                if (s->clear_r > 0.0f && fabsf(in->x - s->clear_x) < s->clear_r &&
+                    fabsf(in->z - s->clear_z) < s->clear_r)
                     continue;
                 const gmesh *g = &s->meshes[in->mesh];
                 if (in->frame_count > 1)
