@@ -11,8 +11,14 @@
  *   (426, 177 + 31r) and the bound keys in ink 0x3a at x 528, named from the
  *   44-entry {VK code, name} table at 0x42a4b0 (A..Z, NUMPAD 0..9, the arrows
  *   as Omhoog / Omlaag / Rechts / Links, SPACE, ENTER, ALT, CTRL).
- * - Instellen (hot area 426,146 179x21) asks for the six keys in turn; only
- *   keys in the table are taken.  OK keeps, Annuleren restores the slot.
+ * - The key list's panel is anim 16 at (417,100): frame 1, red, with its texts
+ *   in ink 100 and no Instellen plate unless the keyboard is chosen (0x402ba0).
+ * - Instellen (hot area 426,146 179x21) asks for the six keys in turn
+ *   (0x402fb0): "Druk op een toets voor ..." at (438,373), the key blinks every
+ *   200 ms, OK and Annuleren wait.  Only keys in the table are taken; one that
+ *   an earlier row already has is refused with fout.wav, one of a later row
+ *   changes places.  Escape puts all six back.  OK keeps, Annuleren restores
+ *   the slot.
  */
 #include "menu.h"
 
@@ -80,6 +86,21 @@ void m_controls_enter(menu *m)
     m->bind_row = -1;
 }
 
+static void ink_centred(m_canvas *c, const m_font *f, int ink, int x0, int x1, int y, const char *t)
+{
+    m_text_ink(c, f, ink, x0 + (x1 - x0 + 1 - m_text_width(f, t)) / 2, y, t);
+}
+
+/* OK and Annuleren wait while the keys are asked for */
+static void set_bind_row(menu *m, int row)
+{
+    m->bind_row = row;
+    const m_form *f = &m->d.form[m_screens[SCR_CONTROLS].form];
+    for (int i = 0; i < f->count; i++)
+        if (f->c[i].id == 10 || f->c[i].id == 11)
+            m->disabled[i] = row >= 0;
+}
+
 void m_controls_draw(menu *m, m_canvas *c)
 {
     const m_font *std = &m->a.font[M_FONT_STD];
@@ -88,11 +109,10 @@ void m_controls_draw(menu *m, m_canvas *c)
         m_draw_sprite(m, c, m_anim_frame(m, 12 + k, device(m) == k ? 1 : 0), tx[k], ty[k]);
     /* the sensitivity panel: red (anim 17 frame 1, sprite 17) for the keyboard */
     m_draw_sprite(m, c, m_anim_frame(m, 17, device(m) == 0 ? 1 : 0), 193, 342);
-    /* grey (ink 100) and at (242, 351) on a capture with the keyboard; white
-     * while the slider is live is the port's guess */
+    /* grey (ink 100) with the keyboard, 0x3f while the slider is live */
     {
         const char *t = T("Gevoeligheid");
-        m_text_ink(c, std, sens_active(m) ? 31 : 100, 201 + (181 - m_text_width(std, t)) / 2, 351, t);
+        m_text_ink(c, std, sens_active(m) ? 0x3f : 100, 201 + (181 - m_text_width(std, t)) / 2, 351, t);
     }
     /* 0x40332c: the sensitivity slider on hot area 7 (215,391), drawn only
      * for a joystick or wheel (the capture with the keyboard shows the empty
@@ -101,28 +121,41 @@ void m_controls_draw(menu *m, m_canvas *c)
         m_slider_draw(m, c, 215, 391, m_slot_int(&m->career, M_SLOT_SENS));
 
     m_text_centred(c, std, 201, 381, 109, T("Besturing"));
-    m_text_centred(c, std, 425, 605, 109, T("Toetsen"));
-    m_text_centred(c, std, 426, 605, 148, T("Instellen"));
+    const int keys = device(m) == 0;
+    m_draw_sprite(m, c, m_anim_frame(m, 16, keys ? 0 : 1), 417, 100);
+    if (keys)
+        m_draw_sprite(m, c, m_anim_frame(m, 18, 0), 426, 146);
+    ink_centred(c, std, keys ? 0x3f : 100, 425, 605, 109, T("Toetsen"));
+    ink_centred(c, std, keys ? 0x3f : 100, 426, 605, 148, T("Instellen"));
     static const char *actions[6] = {"Links", "Rechts", "Gas", "Rem", "Turbo", "Handrem"};
     for (int r = 0; r < 6; r++) {
         int y = 177 + 31 * r;
-        m_text_ink(c, std, 31, 426, y, T(actions[r]));
-        if (m->bind_row == r)
+        m_text_ink(c, std, keys ? 31 : 100, 426, y, T(actions[r]));
+        if (m->bind_row == r && (m->now / 200 & 1))
             continue; /* waiting for this key */
-        m_text_ink(c, std, 0x3a, 528, y, vk_name(m_slot_int(&m->career, M_SLOT_KEYS + 4 * r)));
+        m_text_ink(c, std, keys ? 0x3a : 100, 528, y, vk_name(m_slot_int(&m->career, M_SLOT_KEYS + 4 * r)));
+    }
+    if (m->bind_row >= 0) {
+        char s[64];
+        snprintf(s, sizeof s, "%s%s", T("Druk op een toets voor "), T(actions[m->bind_row]));
+        m_text_wrapped(c, std, 438, 373, 163, s);
     }
 }
 
 int m_controls_click(menu *m, int x, int y)
 {
     static const int tx[4] = {210, 301, 210, 301}, ty[4] = {150, 150, 241, 241};
+    if (m->bind_row >= 0)
+        return 0; /* only a key goes on */
     for (int k = 0; k < 4; k++)
         if (x >= tx[k] && x < tx[k] + 80 && y >= ty[k] && y < ty[k] + 80) {
             m->career.slot[m->career.active][M_SLOT_DEVICE] = (uint8_t)k;
             return 1;
         }
-    if (x >= 426 && x < 426 + 179 && y >= 146 && y < 146 + 21) {
-        m->bind_row = 0;
+    if (device(m) == 0 && x >= 426 && x < 426 + 179 && y >= 146 && y < 146 + 21) {
+        for (int r = 0; r < 6; r++)
+            m->bind_keys[r] = m_slot_int(&m->career, M_SLOT_KEYS + 4 * r);
+        set_bind_row(m, 0);
         return 1;
     }
     if (sens_active(m) && x >= 215 && x < 215 + 151 && y >= 391 && y < 391 + 30) {
@@ -138,15 +171,25 @@ int m_controls_key(menu *m, int sym)
     if (m->bind_row < 0)
         return 0;
     if (sym == SDLK_ESCAPE) {
-        m->bind_row = -1;
+        for (int r = 0; r < 6; r++)
+            m_slot_set_int(&m->career, M_SLOT_KEYS + 4 * r, m->bind_keys[r]);
+        set_bind_row(m, -1);
         return 1;
     }
     int vk = sdl_to_vk(sym);
     if (!vk)
         return 1;
+    for (int r = 0; r < 6; r++)
+        if (r != m->bind_row && m_slot_int(&m->career, M_SLOT_KEYS + 4 * r) == vk) {
+            if (r < m->bind_row) {
+                m_sfx(m, "fout.wav");
+                return 1;
+            }
+            m_slot_set_int(&m->career, M_SLOT_KEYS + 4 * r,
+                           m_slot_int(&m->career, M_SLOT_KEYS + 4 * m->bind_row));
+        }
     m_slot_set_int(&m->career, M_SLOT_KEYS + 4 * m->bind_row, vk);
-    if (++m->bind_row >= 6)
-        m->bind_row = -1;
+    set_bind_row(m, m->bind_row >= 5 ? -1 : m->bind_row + 1);
     return 1;
 }
 

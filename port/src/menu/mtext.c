@@ -70,6 +70,7 @@ static const char *const WORDS[][2] = {
     {"Gevoeligheid", "Empfindlichkeit"},
     {"Toetsen", "Tasten"},
     {"Instellen", "Einrichten"},
+    {"Druk op een toets voor ", "Dr\xFC" "cke eine Taste f\xFCr: "},
     {"Rem", "Bremsen"},
     {"Handrem", "Handbremse"},
     /* the options, 0x43e36c.. */

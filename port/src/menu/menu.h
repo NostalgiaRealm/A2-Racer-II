@@ -143,6 +143,7 @@ struct menu {
     uint32_t show_slide_last;
     int stand_group;                  /* standings: 0 TOTAAL, 1..7 stages */
     int bind_row;                     /* controls: action waiting for a key, -1 */
+    int bind_keys[6];                 /* the keys before Instellen, for Escape */
     int np_sel;                       /* player list: selected slot */
     int np_name_slot;                 /* name requester open for this slot, -1 */
     char np_name[16];
