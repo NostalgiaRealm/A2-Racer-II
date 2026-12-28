@@ -10,7 +10,26 @@ typedef struct {
     const uint8_t *d;
     size_t size;
     uint32_t data_va, data_off, data_size; /* .data */
+    const struct menu_build *b;
 } pe;
+
+/* Where each build of menu.dat keeps its tables, by PE timestamp.  The other
+ * builds' addresses were found by matching the position and type of every
+ * control and all 60 animation lengths with v1.01. */
+struct menu_build {
+    uint32_t stamp;
+    uint32_t form[M_FORM_COUNT]; /* in the order of the enum in mdata.h */
+    uint32_t anims, cars;
+    uint32_t style_big; /* button descriptors +0x15: the 148x42 lettering */
+};
+static const struct menu_build BUILDS[] = {
+    /* A2 Racer II v1.01 */
+    {0x363DD150, {0x42ed40, 0x42a238, 0x42b628, 0x42c2f8, 0x42da50, 0x430080, 0x430f60}, 0x433e60, 0x42df54, 0x4274a8},
+    /* A2 Racer II v1.03 */
+    {0x367F6A3D, {0x43bd40, 0x437238, 0x438628, 0x4392f8, 0x43aa50, 0x43d080, 0x43df60}, 0x440e60, 0x43af54, 0x4344a8},
+    /* Autobahn Raser v1.4 */
+    {0x36AF36A2, {0x43bd68, 0x437210, 0x438600, 0x4392e8, 0x43aa60, 0x43d098, 0x43df78}, 0x440ed0, 0x43af64, 0x4344a8},
+};
 
 static int pe_open(pe *p, const uint8_t *d, size_t size)
 {
@@ -22,8 +41,12 @@ static int pe_open(pe *p, const uint8_t *d, size_t size)
     if (h + 0x100 > size || memcmp(d + h, "PE\0\0", 4) != 0)
         return -1;
     uint32_t stamp = d[h + 8] | d[h + 9] << 8 | d[h + 10] << 16 | (uint32_t)d[h + 11] << 24;
-    if (stamp != 0x363DD150u) {
-        fprintf(stderr, "menu: menu.dat timestamp %#x is not v1.01 (0x363dd150)\n", stamp);
+    p->b = NULL;
+    for (size_t i = 0; i < sizeof BUILDS / sizeof *BUILDS; i++)
+        if (BUILDS[i].stamp == stamp)
+            p->b = &BUILDS[i];
+    if (!p->b) {
+        fprintf(stderr, "menu: menu.dat is an unknown build (%#x)\n", stamp);
         return -1;
     }
     int ns = d[h + 6] | d[h + 7] << 8;
@@ -88,7 +111,7 @@ static void load_form(const pe *p, uint32_t va, m_form *f)
             if (b) {
                 c->id = i32(p, desc);
                 c->hotkey = (char)b[12];
-                c->style = (uint32_t)i32(p, desc + 21);
+                c->big = (uint32_t)i32(p, desc + 21) == p->b->style_big;
                 str(p, (uint32_t)i32(p, desc + 13), c->label, sizeof c->label);
             }
         } else if (type == 4) {
@@ -114,14 +137,12 @@ int m_data_load(m_data *d, const char *datadir)
         free(bytes);
         return -1;
     }
-    static const uint32_t forms[M_FORM_COUNT] = {0x42ed40, 0x42a238, 0x42b628, 0x42c2f8,
-                                                 0x42da50, 0x430080, 0x430f60};
     for (int i = 0; i < M_FORM_COUNT; i++)
-        load_form(&p, forms[i], &d->form[i]);
+        load_form(&p, p.b->form[i], &d->form[i]);
 
     /* animations, 0x433e60 (registered by 0x413750 from 0x409e15) */
     for (int k = 0; k < 64; k++) {
-        uint32_t va = 0x433e60 + 12u * (uint32_t)k;
+        uint32_t va = p.b->anims + 12u * (uint32_t)k;
         int32_t n = i32(&p, va);
         uint32_t list = (uint32_t)i32(&p, va + 8);
         if (n < 0)
@@ -135,7 +156,7 @@ int m_data_load(m_data *d, const char *datadir)
     /* cars, 0x42df54: {anim, name[40], index}, 48 bytes each (mm_open_screen
      * reads the anim at 0x42df54 + 48 * car) */
     for (int k = 0; k < M_CARS; k++) {
-        uint32_t va = 0x42df54 + 48u * (uint32_t)k;
+        uint32_t va = p.b->cars + 48u * (uint32_t)k;
         d->car[k].anim = i32(&p, va);
         str(&p, va + 4, d->car[k].name, sizeof d->car[k].name);
     }

@@ -11,7 +11,8 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-#define VA_TABLE 0x484B18
+/* v1.01 and v1.03; the name check below picks the one that fits */
+static const uint32_t VA_TABLES[] = {0x484B18, 0x48BBC0};
 #define STRIDE 238
 #define NAME_LEN 14
 
@@ -60,7 +61,13 @@ int a2_handling_load(a2_handling_table *t, const char *datadir)
         fprintf(stderr, "handling: cannot read %s\n", path);
         return -1;
     }
-    long off = va_to_off(image, size, VA_TABLE);
+    long off = -1;
+    for (size_t i = 0; i < sizeof VA_TABLES / sizeof *VA_TABLES; i++) {
+        long o = va_to_off(image, size, VA_TABLES[i]);
+        if (o >= 0 && (size_t)o + (size_t)STRIDE * A2_HANDLING_COUNT <= size &&
+            memcmp(image + o, "RACER_1_ANIM", 13) == 0)
+            off = o;
+    }
     if (off < 0 || (size_t)off + (size_t)STRIDE * A2_HANDLING_COUNT > size) {
         fprintf(stderr, "handling: table not in a mapped section\n");
         free(image);

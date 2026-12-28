@@ -1,4 +1,4 @@
-/* Tables read straight out of menu.dat (v1.01, PE timestamp 0x363DD150), the
+/* Tables read straight out of menu.dat (the builds in mdata.c), the
  * way the race reads its sound names out of spel.dat: the screens' form
  * layouts, the sprite animations and the car list.  Addresses are recorded
  * in docs/reference/menu.md.
@@ -24,8 +24,7 @@ typedef struct {
     int x, y, type, state;
     int id;       /* type 1 */
     char hotkey;  /* type 1 */
-    uint32_t style; /* type 1: descriptor +0x15, 0x4274a8 for the big
-                       148x42 buttons, 0x427708 for the small ones, 0 HELP */
+    int big;      /* type 1: the big 148x42 lettering, not the small one */
     char label[32];
     int w, h;     /* type 4 */
 } m_control;

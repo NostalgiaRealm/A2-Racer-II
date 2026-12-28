@@ -8,7 +8,6 @@
 
 #include <SDL.h>
 
-#define STYLE_BIG 0x4274a8u
 
 int m_anim_frame(const menu *m, int anim, int frame)
 {
@@ -185,7 +184,7 @@ static int sine_step(int i, int n, int amplitude)
 
 static const m_form *form(const menu *m) { return &m->d.form[m_screens[m->screen].form]; }
 
-static int is_big(const m_control *c) { return c->type == 1 && c->style == STYLE_BIG; }
+static int is_big(const m_control *c) { return c->type == 1 && c->big; }
 
 static void control_size(const menu *m, const m_control *c, int *w, int *h)
 {
