@@ -1,6 +1,6 @@
 # Research, 28 December 2026
 
-State: discs compared, online search done, waiting for Rick's choice on existing ports. No decompilation or port code yet. Nothing has been run. `work/` holds unpacked images (`work/disc/<name>`, hashes in `<name>.sha`) and clones (`work/ext`).
+State: Rick chose to extend the first project below, as a real GitHub fork (28 December 2026). The port reads v1.01, v1.03 and Autobahn Raser v1.4; the originals have not been run yet. `work/` holds unpacked images (`work/disc/<name>`, hashes in `<name>.sha`) and clones (`work/ext`).
 
 ## Existing projects
 
@@ -26,8 +26,22 @@ These claims come from the projects; none was tested. In the first project v1.03
 
 ## Open
 
-- Update 1.4 (`abrupd.exe`) is an installer that 7z cannot open; needs unpacking.
-- Resource archives (`.IND`/`.IMG`) not yet compared inside: the quick reader did not fit the format.
+- Resource archives (`.IND`/`.IMG`) not yet compared inside. The index is a 16-bit count, then per entry a 20-byte name and a 32-bit offset, or only the offset.
 - Both race programs contain DirectInput effect code (`di_eff.cpp`) and Game.ini lists a Sidewinder force feedback stick: check for vibration.
 - Unfinished English and German race texts in the Dutch `language.ini`: hidden content candidate.
 - Other regional names or newer patches: one web search and the German checklist only.
+
+## Update 1.4 of Autobahn Raser
+
+`abrupd.exe` is a 16-bit Wise installer; unpacked with `wise_extract.py` from the Autobahn Raser III port. It replaces `spel.dat`, `menu.dat`, the installer helper and the help file. Its `version.txt` says 01-02-1999, 1.4: selectable driver for the 3D card, a fix for duplicate sound buffers and one for the sine table.
+
+## Tables per build
+
+| | v1.01 | v1.03 | Autobahn Raser v1.4 |
+|---|---|---|---|
+| menu.dat timestamp | 363DD150 | 367F6A3D | 36AF36A2 |
+| spel.dat timestamp | 364180B3 | 367F80EC | 36ADBFC9 |
+| animations / frames / meshes / textures | 312 / 386 / 357 / 91 | same | 297 / 377 / 333 / 167 |
+| handling table | 0x484B18 | 0x48BBC0 | not found by the same first row |
+
+All 98 controls of the seven menu forms sit at the same place in v1.01 and v1.03. In the German menu the Help button is one pixel lower and the standings form has one control more.
