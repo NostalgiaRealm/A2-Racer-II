@@ -109,7 +109,7 @@ struct a2_scene {
     int instance_count;
     float anim_time;       /* seconds, for the animated props */
     unsigned shadow_tex;
-    int shadow_solid; /* Autobahn Raser draws it as it is */   /* S_SHADOW_ANIM's texture, 0 until loaded */
+    float shadow_half[2]; /* Autobahn Raser's own plate, half its size */   /* S_SHADOW_ANIM's texture, 0 until loaded */
     int *chunk_inst_first; /* instances sorted by chunk */
     int *chunk_inst_count;
 };
@@ -220,15 +220,26 @@ static unsigned load_texture(const a2_archive *rcs, const char *prefix, const ch
 
 /* Plane lists */
 
+/* Autobahn Raser's track files hold a rail plane once, and its loader adds
+ * every triangle the other way round as well (0x4614a0); A2 Racer II's hold
+ * both planes. */
+static int rails_both_sides;
+
+void a2_scene_rails_both_sides(int on)
+{
+    rails_both_sides = on;
+}
+
 static int build_list(plane_batch *b, const a2_track *tr, int list)
 {
     uint32_t n = tr->rmp.chunk_count;
     uint32_t planes = 0;
+    int both = list == 3 && rails_both_sides;
     for (uint32_t i = 0; i < n; i++)
         planes += tr->rmp.chunks[i].counts[list];
 
     b->verts = calloc(planes ? planes * 4 : 1, sizeof(vtx));
-    b->indices = calloc(planes ? planes * 6 : 1, sizeof(uint32_t));
+    b->indices = calloc(planes ? planes * (both ? 12 : 6) : 1, sizeof(uint32_t));
     b->first = calloc(n ? n : 1, sizeof(uint32_t));
     b->count = calloc(n ? n : 1, sizeof(uint32_t));
     if (!b->verts || !b->indices || !b->first || !b->count)
@@ -248,9 +259,9 @@ static int build_list(plane_batch *b, const a2_track *tr, int list)
                 v->u = pl->v[k].u;
                 v->v = pl->v[k].v;
             }
-            for (int t = 0; t < 2; t++)
+            for (int t = 0; t < (both ? 4 : 2); t++)
                 for (int k = 0; k < 3; k++) {
-                    uint32_t li = pl->tri[t][k];
+                    uint32_t li = t < 2 ? pl->tri[t][k] : pl->tri[t - 2][2 - k];
                     b->indices[b->icount++] = base + (li < 4 ? li : 0);
                 }
         }
@@ -1393,7 +1404,15 @@ int a2_scene_load_shadow(a2_scene *s, const a2_archive *rcs, const a2_anims *ani
     resolve_anim(anims, "S_SHADOW_ANIM", mname, sizeof mname, &tex);
     s->shadow_tex = cached_texture(s, rcs, tex ? tex : "s_shadow.pcx");
     if (!s->shadow_tex) /* Autobahn Raser */
-        s->shadow_solid = (s->shadow_tex = cached_texture(s, rcs, "a_shadow.pcx")) != 0;
+        if ((s->shadow_tex = cached_texture(s, rcs, "a_shadow.pcx")) != 0) {
+            /* a_shadow.d3d: one plate for every car, not stretched to it */
+            float lo[3], hi[3];
+            int m = a2_scene_load_mesh_named(s, rcs, "a_shadow.d3d", "a_shadow.pcx");
+            if (m >= 0 && a2_scene_model_bounds(s, m, lo, hi)) {
+                s->shadow_half[0] = hi[0];
+                s->shadow_half[1] = hi[2];
+            }
+        }
     return s->shadow_tex != 0;
 }
 
@@ -1418,7 +1437,15 @@ void a2_scene_draw_shadow(const a2_scene *s, int handle, float x, float z, int c
     glPolygonOffset(-1.0f, -2.0f);
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, s->shadow_tex);
-    glColor4f(1.0f, 1.0f, 1.0f, s->shadow_solid ? 1.0f : SHADOW_ALPHA);
+    glColor4f(1.0f, 1.0f, 1.0f, SHADOW_ALPHA);
+    if (s->shadow_half[0] > 0.0f) {
+        /* Autobahn Raser's plate is nearly black: its pictures have (0,4,0)
+         * to (8,12,8) there, whatever is below */
+        lo[0] = -(hi[0] = s->shadow_half[0]);
+        lo[2] = -(hi[2] = s->shadow_half[1]);
+        glDisable(GL_TEXTURE_2D);
+        glColor4f(5.0f / 255.0f, 9.0f / 255.0f, 5.0f / 255.0f, 1.0f);
+    }
     glPushMatrix();
     glTranslatef(x + SHADOW_OFFSET, y + SHADOW_LIFT, z + SHADOW_OFFSET);
     glRotatef(yaw_deg, 0.0f, 1.0f, 0.0f);

@@ -3,6 +3,7 @@
 #include "gfx.h"
 #include "image.h"
 
+#include <string.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -86,6 +87,16 @@ unsigned a2_sky_horizon(int n_chunks, int start, int chunk)
     return rgb;
 }
 
+static struct { int on; float rgb[3], top, low; } haze;
+
+void a2_sky_haze(const float rgb[3], float top, float low)
+{
+    haze.on = 1;
+    memcpy(haze.rgb, rgb, sizeof haze.rgb);
+    haze.top = top;
+    haze.low = low;
+}
+
 void a2_sky_draw(const a2_sky *s, float yaw_deg, float heading, unsigned horizon, int w, int h)
 {
     if (!s || w <= 0 || h <= 0)
@@ -154,6 +165,24 @@ void a2_sky_draw(const a2_sky *s, float yaw_deg, float heading, unsigned horizon
                 glVertex2f((k == 1 || k == 2) ? (float)w : 0.0f, ys[row]);
             }
         }
+        if (haze.on) {
+            glEnd();
+            glDisable(GL_TEXTURE_2D);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glBegin(GL_QUADS);
+            for (int q = 0; q < 2; q++)
+                for (int k = 0; k < 4; k++) {
+                    int row = q + (k >= 2);
+                    glColor4f(haze.rgb[0], haze.rgb[1], haze.rgb[2], 1.0f - (row ? haze.low : haze.top));
+                    glVertex2f((k == 1 || k == 2) ? (float)w : 0.0f, ys[row]);
+                }
+            glEnd();
+            glDisable(GL_BLEND);
+            glEnable(GL_TEXTURE_2D);
+            glBegin(GL_QUADS);
+        }
+        haze.on = 0;
         glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     } else {
         glTexCoord2f(u0, 0.0f);

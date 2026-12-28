@@ -62,6 +62,10 @@ void a2_sky_free(a2_sky *s);
  * top, scrolled for a camera heading of `yaw_deg`; back<N> uses the player's
  * `heading` (4096 a turn) and the `horizon` tint (0xRRGGBB, a2_sky_horizon).
  * Call before the 3D scene: it writes no depth. */
+/* Autobahn Raser's haze over the still sky (0x412710): its colour, and what
+ * remains of the picture at the top edge and from the horizon down.  Holds for
+ * the next a2_sky_draw. */
+void a2_sky_haze(const float rgb[3], float top, float low);
 void a2_sky_draw(const a2_sky *s, float yaw_deg, float heading, unsigned horizon, int w, int h);
 
 /* 0x418f00: the horizon tint for the player at `chunk` of an `n_chunks` track

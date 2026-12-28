@@ -128,8 +128,6 @@ void a2_ar_start(a2_ar *ar, a2_scene *scene, const a2_archive *rcs, const a2_ani
     /* motor, tyres, turbo, abs, gearbox */
     a2_old_init(&ar->old, ar->rec[car], ar->easy, up[0], up[1], up[2], up[3], up[4]);
     ar->adac_model = a2_scene_load_model(scene, rcs, anims, "ADAC_ANIM");
-    if (etappe & 1) /* the direction boards of this stage */
-        a2_ar_stamp(ar, 0, (etappe - 1) / 2);
 }
 
 /* Texture stamps */
@@ -156,6 +154,7 @@ void a2_ar_stamp(const a2_ar *ar, int slot, int frame)
     static const uint16_t BOARD[4] = {154, 155, 156, 157}, LIMIT[5] = {185, 182, 183, 184, 186},
                           BRAKE[14] = {170, 171, 177, 173, 174, 175, 176, 172, 169, 168, 178, 179, 180, 181},
                           POLICE[3] = {265, 266, 295}, SERVICE[3] = {294, 293, 296};
+    /* the original's record 0, pages of place names, is never stamped */
     int s = slot == 0 ? BOARD[frame & 3]
             : slot <= 7 ? BRAKE[frame]
             : slot == 8 ? LIMIT[frame]
@@ -566,19 +565,24 @@ void a2_ar_draw(const a2_ar *ar, int near_chunk, int radius)
 
 /* 0x413070: the haze's colour and depth go with the player's way round the
  * track, and slowly with the time */
+float a2_ar_haze(int chunks, int finish, int chunk, float seconds, float c[3])
+{
+    int k = abs((chunk - finish) * 2) % (chunks * 2);
+    float a = fabsf(sinf((float)k / (float)chunks * 1.570798f));
+    float b = fabsf(sinf(floorf(seconds) / 240.0f * 0.785399f));
+    float base[3] = {220.0f, 125.0f - 50.0f * b, 100.0f};
+    for (int i = 0; i < 3; i++)
+        c[i] = (base[i] + (255.0f - base[i]) * a) / 255.0f;
+    return a;
+}
+
 void a2_ar_fog(int chunks, int finish, int chunk, float seconds)
 {
     if (chunks <= 0) {
         ff_fog(0, 0, 0, 0, 0, 1);
         return;
     }
-    int k = abs((chunk - finish) * 2) % (chunks * 2);
-    float a = fabsf(sinf((float)k / (float)chunks * 1.570798f));
-    float b = fabsf(sinf(floorf(seconds) / 240.0f * 0.785399f));
-    float base[3] = {220.0f, 125.0f - 50.0f * b, 100.0f}, c[3];
-    for (int i = 0; i < 3; i++)
-        c[i] = (base[i] + (255.0f - base[i]) * a) / 255.0f;
-    float far = 0.08f + 0.8f * a;
+    float c[3], a = a2_ar_haze(chunks, finish, chunk, seconds, c), far = 0.08f + 0.8f * a;
     ff_fog(1, c[0], c[1], c[2], 435.0f + 750.0f * far, 1425.0f + 7500.0f * far);
 }
 
@@ -716,5 +720,5 @@ void a2_ar_hud(const a2_ar *ar, int w, int h, const a2_drive *d, int damage, flo
         }
     }
     if (halt) /* items 32 and 33: the pause and the question */
-        mid(ar, halt == 1 ? 299 : 300, C, Y + 200);
+        pic(ar, halt == 1 ? 301 : 302, C - 200, Y + 200); /* 299 and 300 are those of 320x240 */
 }

@@ -19,6 +19,7 @@ typedef struct a2_scene a2_scene;
  * falls back to `prefix` (the track's texture prefix, e.g. "e00") plus the
  * candidate suffixes in render.c.
  * `atlas`, when non-NULL, overrides all four with one archive texture. */
+void a2_scene_rails_both_sides(int on); /* Autobahn Raser; before a2_scene_create */
 a2_scene *a2_scene_create(const a2_track *tr, const a2_archive *rcs, const char *prefix,
                           const char *const plane_tex[4], const char *atlas,
                           const a2_anims *anims);

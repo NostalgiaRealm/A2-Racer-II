@@ -608,13 +608,14 @@ static void apply_view(const camera *c)
     glTranslatef(-c->pos[0], -c->pos[1], -c->pos[2]);
 }
 
-/* The vertical view angle, measured off the original: its
- * Trabant on the start grid in preset 1, at rest so the camera sits exactly
- * on the preset, is 136 px wide on a 640x480 capture; the port's draws 152 px
- * at 60 degrees and 125 at 70, i.e. width x tan(fov/2) = 87.6, so 65.6
- * degrees (a focal length of about 373 px at 480 lines).  The projection
- * code itself is not traced.  Wider windows keep it and see more sideways. */
-static float view_fov = 65.6f; /* vertical, degrees */
+/* The view angle.  The original gives its projection function (v1.03's
+ * 0x44dbc0) 1.4137167 radians, 81 degrees across a 4:3 picture, so
+ * 2 atan(tan(40.5) x 3/4) from top to bottom.  Autobahn Raser (0x415660 ->
+ * 0x4563e0) gives 1.2566371, 72 degrees.  Wider windows keep the height and
+ * see more sideways. */
+#define VIEW_FOV_A2 65.283f
+#define VIEW_FOV_AR 57.176f
+static float view_fov = VIEW_FOV_A2; /* vertical, degrees */
 
 static void set_projection(int w, int h)
 {
@@ -1083,7 +1084,16 @@ int main(int argc, char **argv)
     /* Autobahn Raser, the German game on the engine this one grew from (ar.h) */
     a2_ar *ar = a2_ar_open(datadir);
     a2_cars_use_ar(ar != NULL);
+    a2_scene_rails_both_sides(ar != NULL);
     cam_preset = ar ? cam_preset_ar : cam_preset_a2;
+    if (!getenv("A2_FOV"))
+        view_fov = ar ? VIEW_FOV_AR : VIEW_FOV_A2;
+    /* 0x412e60: with Game.ini's FOG on, half of Autobahn Raser's races have
+     * the haze, by the first number after srand(time) */
+    int ar_haze = ar && a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "FOG", 1) &&
+                  (((unsigned)time(NULL) * 0x343fdu + 0x269ec3u) >> 16 & 1u);
+    if (getenv("A2_FOG"))
+        ar_haze = ar && atoi(getenv("A2_FOG"));
     load_screen_t lscr = {0, 0};
     /* Gm_ini.cpp (0x4220e6) reads Raser.ini [wait_hi] <etappe> (etappe 0
      * shows e06's Amsterdam map); in 16-bit mode the extension becomes .TGA.
@@ -4204,10 +4214,14 @@ int main(int argc, char **argv)
              * reads the player object's +0x78), and takes 0x418f00's tint */
             float sky_heading = drive_mode ? drv.heading : -cam.yaw * (4096.0f / 360.0f);
             int sky_ch = drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z) : start_chunk;
+            if (ar_haze) {
+                float c[3], a = a2_ar_haze((int)track.pmp.chunk_count, finish_chunk, sky_ch, race_time, c);
+                a2_sky_haze(c, (128.0f + 127.0f * a) / 255.0f, a);
+            }
             a2_sky_draw(sky, cam.yaw, sky_heading,
                         a2_sky_horizon((int)track.pmp.chunk_count, ar ? finish_chunk : start_chunk, sky_ch), win_w, win_h);
         }
-        if (ar)
+        if (ar_haze)
             a2_ar_fog((int)track.pmp.chunk_count, finish_chunk, drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z) : start_chunk, race_time);
         /* Drives the traffic lights and roadworks arrows. */
         /* Animation time has to come off the same fixed step as the physics in
@@ -4326,8 +4340,14 @@ int main(int argc, char **argv)
                 }
                 glPushMatrix();
                 glTranslatef(x, sy, z);
+                /* Autobahn Raser turns an object about x last (0x454d70), so
+                 * about the world's x axis: its digits tumble askew on a road
+                 * that does not run along z */
+                if (ar)
+                    glRotatef(-pitch, 1.0f, 0.0f, 0.0f);
                 glRotatef(yaw, 0.0f, 1.0f, 0.0f);
-                glRotatef(pitch, 1.0f, 0.0f, 0.0f);
+                if (!ar)
+                    glRotatef(pitch, 1.0f, 0.0f, 0.0f);
                 glTranslatef(-0.5f * (lo[0] + hi[0]), -0.5f * (lo[1] + hi[1]),
                              -0.5f * (lo[2] + hi[2]));
                 a2_scene_draw_model_scaled(scene, h, 0.0f, 0.0f, 0.0f, 1.0f);

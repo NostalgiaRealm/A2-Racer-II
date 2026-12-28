@@ -8,6 +8,7 @@
 
 #define GLYPH_COUNT 49
 #define FONT_TEXTURE "s_letter.pcx"
+#define FONT_TEXTURE_AR "a_letter.pcx" /* Autobahn Raser */
 
 /* Mesh names in FONT3D_ANIM frame order. */
 static const char *const GLYPH_MESH[GLYPH_COUNT] = {
@@ -71,8 +72,10 @@ a2_font3d *a2_font3d_load(a2_scene *scene, const a2_archive *rcs)
     for (int i = 0; i < GLYPH_COUNT; i++)
         f->handle[i] = -1;
 
+    const char *tex = a2_archive_find(rcs, FONT_TEXTURE) < 0 && a2_archive_find(rcs, "s_letter.tga") < 0
+                          ? FONT_TEXTURE_AR : FONT_TEXTURE;
     for (int i = 0; i < GLYPH_COUNT; i++) {
-        int h = a2_scene_load_mesh_named(scene, rcs, GLYPH_MESH[i], FONT_TEXTURE);
+        int h = a2_scene_load_mesh_named(scene, rcs, GLYPH_MESH[i], tex);
         f->handle[i] = h;
         if (h < 0)
             continue;

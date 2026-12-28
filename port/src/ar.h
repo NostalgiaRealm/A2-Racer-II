@@ -84,6 +84,8 @@ void a2_ar_finish(a2_ar *ar, const a2_drive *d, int chunk, int place, int total_
 int a2_ar_over(const a2_ar *ar);
 void a2_ar_draw(const a2_ar *ar, int near_chunk, int radius);
 void a2_ar_fog(int chunks, int finish, int chunk, float seconds);
+/* its colour (0..1); returns 0 at the finish line .. 1 half way round */
+float a2_ar_haze(int chunks, int finish, int chunk, float seconds, float c[3]);
 /* The display, inside a2_sprites_begin/end. */
 void a2_ar_hud(const a2_ar *ar, int w, int h, const a2_drive *d, int damage, float race_time,
                int place, int cars, int halt);
