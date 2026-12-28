@@ -331,7 +331,7 @@ static void draw_button(menu *m, m_canvas *c, int i)
     }
     if (m->disabled[i])
         for (int e = is_big(ct) || ct->id == 25, yy = y + e; yy < y + s.h - e; yy++) /* the rim of a big one and of KOPEN stays */
-            for (int xx = x + e + ((x + e + yy + e) & 1); xx < x + s.w - e; xx += 2)
+            for (int xx = x + e + ((x + e + yy + e + (ct->id == 25)) & 1); xx < x + s.w - e; xx += 2)
                 if (xx >= 0 && xx < M_W && yy >= 0 && yy < M_H)
                     c->px[yy * M_W + xx] = 0;
 }

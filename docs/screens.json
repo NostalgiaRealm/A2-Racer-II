@@ -1,0 +1,2749 @@
+{
+ "reference": "A2 Racer II 1.03 and Autobahn Raser 1.4 in Wine 11, 640x480, 3D card, on a hidden display",
+ "port": "the port at 640x480 in Chromium through tools/dev.html, without the page’s added buttons",
+ "gamma": 1,
+ "screens": [
+  {
+   "id": "nl-main-full",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. the main menu",
+   "reference": "evidence/original/screens/nl-main-full.png",
+   "port": "evidence/port/screens/nl-main-full.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-garage-full",
+   "source": "m_garage.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE",
+   "reference": "evidence/original/screens/nl-garage-full.png",
+   "port": "evidence/port/screens/nl-garage-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-repair-full",
+   "source": "m_garage.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, click REPAREREN",
+   "reference": "evidence/original/screens/nl-repair-full.png",
+   "port": "evidence/port/screens/nl-repair-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-part-full",
+   "source": "m_garage.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, click MOTOR",
+   "reference": "evidence/original/screens/nl-part-full.png",
+   "port": "evidence/port/screens/nl-part-full.png",
+   "ignore": [],
+   "difference": " Deliberate: BUDGET and SCHADE stay; the original loses both labels after a question."
+  },
+  {
+   "id": "nl-buy-full",
+   "source": "m_showroom.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, last car, KOPEN",
+   "reference": "evidence/original/screens/nl-buy-full.png",
+   "port": "evidence/port/screens/nl-buy-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-newq-full",
+   "source": "m_hoofdmenu.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. NIEUWE SPELER",
+   "reference": "evidence/original/screens/nl-newq-full.png",
+   "port": "evidence/port/screens/nl-newq-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-list-full",
+   "source": "m_newplayer.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. NIEUWE SPELER, JA",
+   "reference": "evidence/original/screens/nl-list-full.png",
+   "port": "evidence/port/screens/nl-list-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-list3-full",
+   "source": "m_newplayer.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. NIEUWE SPELER, JA, select the fifth line",
+   "reference": "evidence/original/screens/nl-list3-full.png",
+   "port": "evidence/port/screens/nl-list3-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-delete-full",
+   "source": "m_newplayer.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. the player list, fifth line, Verwijderen",
+   "reference": "evidence/original/screens/nl-delete-full.png",
+   "port": "evidence/port/screens/nl-delete-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-quit-full",
+   "source": "m_hoofdmenu.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. EINDE",
+   "reference": "evidence/original/screens/nl-quit-full.png",
+   "port": "evidence/port/screens/nl-quit-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show0-full",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 1",
+   "reference": "evidence/original/screens/nl-show0-full.png",
+   "port": "evidence/port/screens/nl-show0-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show1-full",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 2",
+   "reference": "evidence/original/screens/nl-show1-full.png",
+   "port": "evidence/port/screens/nl-show1-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show2-full",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 3",
+   "reference": "evidence/original/screens/nl-show2-full.png",
+   "port": "evidence/port/screens/nl-show2-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show3-full",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 4",
+   "reference": "evidence/original/screens/nl-show3-full.png",
+   "port": "evidence/port/screens/nl-show3-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show4-full",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 5",
+   "reference": "evidence/original/screens/nl-show4-full.png",
+   "port": "evidence/port/screens/nl-show4-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show5-full",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 6",
+   "reference": "evidence/original/screens/nl-show5-full.png",
+   "port": "evidence/port/screens/nl-show5-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-stand0-full",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 1",
+   "reference": "evidence/original/screens/nl-stand0-full.png",
+   "port": "evidence/port/screens/nl-stand0-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand1-full",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 2",
+   "reference": "evidence/original/screens/nl-stand1-full.png",
+   "port": "evidence/port/screens/nl-stand1-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand2-full",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 3",
+   "reference": "evidence/original/screens/nl-stand2-full.png",
+   "port": "evidence/port/screens/nl-stand2-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand3-full",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 4",
+   "reference": "evidence/original/screens/nl-stand3-full.png",
+   "port": "evidence/port/screens/nl-stand3-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand4-full",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 5",
+   "reference": "evidence/original/screens/nl-stand4-full.png",
+   "port": "evidence/port/screens/nl-stand4-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand5-full",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 6",
+   "reference": "evidence/original/screens/nl-stand5-full.png",
+   "port": "evidence/port/screens/nl-stand5-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand6-full",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 7",
+   "reference": "evidence/original/screens/nl-stand6-full.png",
+   "port": "evidence/port/screens/nl-stand6-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand7-full",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 8",
+   "reference": "evidence/original/screens/nl-stand7-full.png",
+   "port": "evidence/port/screens/nl-stand7-full.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-main-half",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. the main menu",
+   "reference": "evidence/original/screens/nl-main-half.png",
+   "port": "evidence/port/screens/nl-main-half.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-garage-half",
+   "source": "m_garage.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE",
+   "reference": "evidence/original/screens/nl-garage-half.png",
+   "port": "evidence/port/screens/nl-garage-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-repair-half",
+   "source": "m_garage.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, click REPAREREN",
+   "reference": "evidence/original/screens/nl-repair-half.png",
+   "port": "evidence/port/screens/nl-repair-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-part-half",
+   "source": "m_garage.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, click MOTOR",
+   "reference": "evidence/original/screens/nl-part-half.png",
+   "port": "evidence/port/screens/nl-part-half.png",
+   "ignore": [],
+   "difference": " Deliberate: BUDGET and SCHADE stay; the original loses both labels after a question."
+  },
+  {
+   "id": "nl-buy-half",
+   "source": "m_showroom.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, last car, KOPEN",
+   "reference": "evidence/original/screens/nl-buy-half.png",
+   "port": "evidence/port/screens/nl-buy-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-newq-half",
+   "source": "m_hoofdmenu.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. NIEUWE SPELER",
+   "reference": "evidence/original/screens/nl-newq-half.png",
+   "port": "evidence/port/screens/nl-newq-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-list-half",
+   "source": "m_newplayer.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. NIEUWE SPELER, JA",
+   "reference": "evidence/original/screens/nl-list-half.png",
+   "port": "evidence/port/screens/nl-list-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-list3-half",
+   "source": "m_newplayer.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. NIEUWE SPELER, JA, select the fifth line",
+   "reference": "evidence/original/screens/nl-list3-half.png",
+   "port": "evidence/port/screens/nl-list3-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-delete-half",
+   "source": "m_newplayer.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. the player list, fifth line, Verwijderen",
+   "reference": "evidence/original/screens/nl-delete-half.png",
+   "port": "evidence/port/screens/nl-delete-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-quit-half",
+   "source": "m_hoofdmenu.cpp, janeereq.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. EINDE",
+   "reference": "evidence/original/screens/nl-quit-half.png",
+   "port": "evidence/port/screens/nl-quit-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show0-half",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 1",
+   "reference": "evidence/original/screens/nl-show0-half.png",
+   "port": "evidence/port/screens/nl-show0-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show1-half",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 2",
+   "reference": "evidence/original/screens/nl-show1-half.png",
+   "port": "evidence/port/screens/nl-show1-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show2-half",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 3",
+   "reference": "evidence/original/screens/nl-show2-half.png",
+   "port": "evidence/port/screens/nl-show2-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show3-half",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 4",
+   "reference": "evidence/original/screens/nl-show3-half.png",
+   "port": "evidence/port/screens/nl-show3-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show4-half",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 5",
+   "reference": "evidence/original/screens/nl-show4-half.png",
+   "port": "evidence/port/screens/nl-show4-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-show5-half",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 6",
+   "reference": "evidence/original/screens/nl-show5-half.png",
+   "port": "evidence/port/screens/nl-show5-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-stand0-half",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 1",
+   "reference": "evidence/original/screens/nl-stand0-half.png",
+   "port": "evidence/port/screens/nl-stand0-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand1-half",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 2",
+   "reference": "evidence/original/screens/nl-stand1-half.png",
+   "port": "evidence/port/screens/nl-stand1-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand2-half",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 3",
+   "reference": "evidence/original/screens/nl-stand2-half.png",
+   "port": "evidence/port/screens/nl-stand2-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand3-half",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 4",
+   "reference": "evidence/original/screens/nl-stand3-half.png",
+   "port": "evidence/port/screens/nl-stand3-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand4-half",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 5",
+   "reference": "evidence/original/screens/nl-stand4-half.png",
+   "port": "evidence/port/screens/nl-stand4-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand5-half",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 6",
+   "reference": "evidence/original/screens/nl-stand5-half.png",
+   "port": "evidence/port/screens/nl-stand5-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand6-half",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 7",
+   "reference": "evidence/original/screens/nl-stand6-half.png",
+   "port": "evidence/port/screens/nl-stand6-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-stand7-half",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 8",
+   "reference": "evidence/original/screens/nl-stand7-half.png",
+   "port": "evidence/port/screens/nl-stand7-half.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-hover",
+   "source": "menu buttons (menu.dat 1.03)",
+   "how": "half save. the pointer over the second button",
+   "reference": "evidence/original/screens/nl-hover.png",
+   "port": "evidence/port/screens/nl-hover.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-focus",
+   "source": "menu buttons (menu.dat 1.03)",
+   "how": "half save. the Down key",
+   "reference": "evidence/original/screens/nl-focus.png",
+   "port": "evidence/port/screens/nl-focus.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-opt",
+   "source": "m_opties.cpp (menu.dat 1.03)",
+   "how": "half save. OPTIES",
+   "reference": "evidence/original/screens/nl-opt.png",
+   "port": "evidence/port/screens/nl-opt.png",
+   "ignore": [],
+   "difference": "Deliberate: the port has the 3D card chosen, which is how it draws. The original starts at 320 x 200."
+  },
+  {
+   "id": "nl-opt-changed",
+   "source": "m_opties.cpp (menu.dat 1.03)",
+   "how": "half save. OPTIES: effects off, volume, 640 x 480, the easy level",
+   "reference": "evidence/original/screens/nl-opt-changed.png",
+   "port": "evidence/port/screens/nl-opt-changed.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-opt-back",
+   "source": "m_opties.cpp (menu.dat 1.03)",
+   "how": "half save. OPTIES changed, Annuleren, OPTIES again",
+   "reference": "evidence/original/screens/nl-opt-back.png",
+   "port": "evidence/port/screens/nl-opt-back.png",
+   "ignore": [],
+   "difference": "Deliberate: the port has the 3D card chosen, which is how it draws. The original starts at 320 x 200."
+  },
+  {
+   "id": "nl-ctl",
+   "source": "m_bediening.cpp (menu.dat 1.03)",
+   "how": "half save. BESTURING",
+   "reference": "evidence/original/screens/nl-ctl.png",
+   "port": "evidence/port/screens/nl-ctl.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-ctl-joy",
+   "source": "m_bediening.cpp (menu.dat 1.03)",
+   "how": "half save. BESTURING, the joystick",
+   "reference": "evidence/original/screens/nl-ctl-joy.png",
+   "port": "evidence/port/screens/nl-ctl-joy.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-ctl-sens",
+   "source": "m_bediening.cpp (menu.dat 1.03)",
+   "how": "half save. BESTURING, the joystick, the sensitivity moved",
+   "reference": "evidence/original/screens/nl-ctl-sens.png",
+   "port": "evidence/port/screens/nl-ctl-sens.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-ctl-bind",
+   "source": "m_bediening.cpp 0x402fb0 (menu.dat 1.03)",
+   "how": "half save. BESTURING, Instellen: the first key is asked for",
+   "reference": "evidence/original/screens/nl-ctl-bind.png",
+   "port": "evidence/port/screens/nl-ctl-bind.png",
+   "ignore": [
+    {
+     "box": [
+      520,
+      170,
+      60,
+      26
+     ],
+     "why": "the key blinks"
+    }
+   ]
+  },
+  {
+   "id": "nl-ctl-bind1",
+   "source": "m_bediening.cpp 0x402fb0 (menu.dat 1.03)",
+   "how": "half save. BESTURING, Instellen, one key given",
+   "reference": "evidence/original/screens/nl-ctl-bind1.png",
+   "port": "evidence/port/screens/nl-ctl-bind1.png",
+   "ignore": [
+    {
+     "box": [
+      520,
+      200,
+      60,
+      26
+     ],
+     "why": "the key blinks"
+    }
+   ]
+  },
+  {
+   "id": "nl-ctl-bound",
+   "source": "m_bediening.cpp (menu.dat 1.03)",
+   "how": "half save. BESTURING, six new keys",
+   "reference": "evidence/original/screens/nl-ctl-bound.png",
+   "port": "evidence/port/screens/nl-ctl-bound.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-opt-help",
+   "source": "play_help 0x411f6f (menu.dat 1.03)",
+   "how": "half save. OPTIES, HELP, 3.6 s later",
+   "reference": "evidence/original/screens/nl-opt-help.png",
+   "port": "evidence/port/screens/nl-opt-help.png",
+   "ignore": [
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ],
+   "difference": "The original darkens the screen slowly, so its picture was taken while it was still busy. Compared by eye."
+  },
+  {
+   "id": "nl-ctl-help",
+   "source": "play_help 0x411f6f (menu.dat 1.03)",
+   "how": "half save. BESTURING, HELP, 3.6 s later",
+   "reference": "evidence/original/screens/nl-ctl-help.png",
+   "port": "evidence/port/screens/nl-ctl-help.png",
+   "ignore": [
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "nl-gar-help",
+   "source": "play_help 0x411f6f (menu.dat 1.03)",
+   "how": "half save. GARAGE, HELP, 3.6 s later",
+   "reference": "evidence/original/screens/nl-gar-help.png",
+   "port": "evidence/port/screens/nl-gar-help.png",
+   "ignore": [
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "nl-stand-help",
+   "source": "play_help 0x411f6f (menu.dat 1.03)",
+   "how": "half save. STANDEN, HELP, 3.6 s later",
+   "reference": "evidence/original/screens/nl-stand-help.png",
+   "port": "evidence/port/screens/nl-stand-help.png",
+   "ignore": [
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "nl-help1",
+   "source": "play_help 0x411f6f (menu.dat 1.03)",
+   "how": "half save. HELP in the main menu, 3.6 s later",
+   "reference": "evidence/original/screens/nl-help1.png",
+   "port": "evidence/port/screens/nl-help1.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    },
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ],
+   "difference": "The original darkens the screen slowly, so its picture was taken while it was still busy. Compared by eye."
+  },
+  {
+   "id": "nl-help2",
+   "source": "play_help 0x411f6f (menu.dat 1.03)",
+   "how": "half save. HELP in the main menu, 6.6 s later",
+   "reference": "evidence/original/screens/nl-help2.png",
+   "port": "evidence/port/screens/nl-help2.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    },
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ],
+   "difference": "The original darkens the screen slowly, so its picture was taken while it was still busy. Compared by eye."
+  },
+  {
+   "id": "nl-help3",
+   "source": "play_help 0x411f6f (menu.dat 1.03)",
+   "how": "half save. HELP in the main menu, 9.6 s later",
+   "reference": "evidence/original/screens/nl-help3.png",
+   "port": "evidence/port/screens/nl-help3.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    },
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "nl-help4",
+   "source": "play_help 0x411f6f (menu.dat 1.03)",
+   "how": "half save. HELP in the main menu, 12.6 s later",
+   "reference": "evidence/original/screens/nl-help4.png",
+   "port": "evidence/port/screens/nl-help4.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    },
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "nl-first",
+   "source": "m_newplayer.cpp (menu.dat 1.03)",
+   "how": "no save, started with /FIRST as the launcher does",
+   "reference": "evidence/original/screens/nl-first.png",
+   "port": "evidence/port/screens/nl-first.png",
+   "ignore": [
+    {
+     "box": [
+      316,
+      236,
+      34,
+      52
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    },
+    {
+     "box": [
+      316,
+      460,
+      40,
+      20
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "nl-name-long",
+   "source": "m_newplayer.cpp (menu.dat 1.03)",
+   "how": "no save, twelve times W typed",
+   "reference": "evidence/original/screens/nl-name-long.png",
+   "port": "evidence/port/screens/nl-name-long.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-np-show",
+   "source": "m_showroom.cpp (menu.dat 1.03)",
+   "how": "a new player with the longest name: show",
+   "reference": "evidence/original/screens/nl-np-show.png",
+   "port": "evidence/port/screens/nl-np-show.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-np-garage",
+   "source": "m_garage.cpp (menu.dat 1.03)",
+   "how": "a new player with the longest name: garage",
+   "reference": "evidence/original/screens/nl-np-garage.png",
+   "port": "evidence/port/screens/nl-np-garage.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-np-main",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.03)",
+   "how": "a new player with the longest name: main",
+   "reference": "evidence/original/screens/nl-np-main.png",
+   "port": "evidence/port/screens/nl-np-main.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-np-ask",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.03)",
+   "how": "a new player with the longest name: ask",
+   "reference": "evidence/original/screens/nl-np-ask.png",
+   "port": "evidence/port/screens/nl-np-ask.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-np-list",
+   "source": "m_newplayer.cpp (menu.dat 1.03)",
+   "how": "a new player with the longest name: list",
+   "reference": "evidence/original/screens/nl-np-list.png",
+   "port": "evidence/port/screens/nl-np-list.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-end-won-film",
+   "source": "win.smk / lose.smk (menu.dat 1.03)",
+   "how": "the career won after the last stage: film",
+   "reference": "evidence/original/screens/nl-end-won-film.png",
+   "port": "evidence/port/screens/nl-end-won-film.png",
+   "ignore": [],
+   "difference": "The same film, some frames apart."
+  },
+  {
+   "id": "nl-end-won-standings",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "the career won after the last stage: standings",
+   "reference": "evidence/original/screens/nl-end-won-standings.png",
+   "port": "evidence/port/screens/nl-end-won-standings.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-end-won-main2",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.03)",
+   "how": "the career won after the last stage: main2",
+   "reference": "evidence/original/screens/nl-end-won-main2.png",
+   "port": "evidence/port/screens/nl-end-won-main2.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-end-lost-film",
+   "source": "win.smk / lose.smk (menu.dat 1.03)",
+   "how": "the career lost after the last stage: film",
+   "reference": "evidence/original/screens/nl-end-lost-film.png",
+   "port": "evidence/port/screens/nl-end-lost-film.png",
+   "ignore": [],
+   "difference": "The same film, some frames apart."
+  },
+  {
+   "id": "nl-end-lost-standings",
+   "source": "m_standings.cpp (menu.dat 1.03)",
+   "how": "the career lost after the last stage: standings",
+   "reference": "evidence/original/screens/nl-end-lost-standings.png",
+   "port": "evidence/port/screens/nl-end-lost-standings.png",
+   "ignore": []
+  },
+  {
+   "id": "nl-end-lost-main2",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.03)",
+   "how": "the career lost after the last stage: main2",
+   "reference": "evidence/original/screens/nl-end-lost-main2.png",
+   "port": "evidence/port/screens/nl-end-lost-main2.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "nl-race-countdown",
+   "source": "race camera and countdown (spel.dat 1.03)",
+   "how": "half save, START, the countdown",
+   "reference": "evidence/original/screens/nl-race-countdown.png",
+   "port": "evidence/port/screens/nl-race-countdown.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "nl-race-quit",
+   "source": "the question while racing (spel.dat 1.03)",
+   "how": "Escape during the race",
+   "reference": "evidence/original/screens/nl-race-quit.png",
+   "port": "evidence/port/screens/nl-race-quit.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "nl-race-pause",
+   "source": "the pause (spel.dat 1.03)",
+   "how": "P during the race",
+   "reference": "evidence/original/screens/nl-race-pause.png",
+   "port": "evidence/port/screens/nl-race-pause.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "nl-map",
+   "source": "the loading map (spel.dat 1.03)",
+   "how": "half save, START",
+   "reference": "evidence/original/screens/nl-map.png",
+   "port": "evidence/port/screens/nl-map.png",
+   "ignore": [],
+   "difference": "The same map; the loading bar stands elsewhere, as the port loads faster."
+  },
+  {
+   "id": "nl-finish-camera",
+   "source": "camera 4, 0x415670 (spel.dat 1.03)",
+   "how": "over the finish",
+   "reference": "evidence/original/screens/nl-finish-camera.png",
+   "port": "evidence/port/screens/nl-finish-camera.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "nl-finish-plate",
+   "source": "0x419870, 0x4155d0 (spel.dat 1.03)",
+   "how": "1.5 s after the finish. Places and amounts differ, as another race went before",
+   "reference": "evidence/original/screens/nl-finish-plate.png",
+   "port": "evidence/port/screens/nl-finish-plate.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "nl-time-over",
+   "source": "0x4161f0, 0x416470 (spel.dat 1.03)",
+   "how": "stand still after the start line until the checkpoint time is over",
+   "reference": "evidence/original/screens/nl-time-over.png",
+   "port": "evidence/port/screens/nl-time-over.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "nl-race-over",
+   "source": "0x4161f0, 0x416470 (spel.dat 1.03)",
+   "how": "the same, four seconds later",
+   "reference": "evidence/original/screens/nl-race-over.png",
+   "port": "evidence/port/screens/nl-race-over.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "nl-total-loss",
+   "source": "0x4161f0, 0x415b30 (spel.dat 1.03)",
+   "how": "97 % damage, then into the rails",
+   "reference": "evidence/original/screens/nl-total-loss.png",
+   "port": "evidence/port/screens/nl-total-loss.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "nl-arrested",
+   "source": "0x4161f0, language 42 GEARRESTEERD",
+   "how": "the police stops the player",
+   "evidence": "The same function and layout as nl-time-over and nl-total-loss with text 42 instead of 41 and 40, drawn by the same port code (main.c, game_over_msg). Not reached in the running original.",
+   "ignore": []
+  },
+  {
+   "id": "de-main-full",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. the main menu",
+   "reference": "evidence/original/screens/de-main-full.png",
+   "port": "evidence/port/screens/de-main-full.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-garage-full",
+   "source": "m_garage.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE",
+   "reference": "evidence/original/screens/de-garage-full.png",
+   "port": "evidence/port/screens/de-garage-full.png",
+   "ignore": [],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-repair-full",
+   "source": "m_garage.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, click REPAREREN",
+   "reference": "evidence/original/screens/de-repair-full.png",
+   "port": "evidence/port/screens/de-repair-full.png",
+   "ignore": [],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-part-full",
+   "source": "m_garage.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, click MOTOR",
+   "reference": "evidence/original/screens/de-part-full.png",
+   "port": "evidence/port/screens/de-part-full.png",
+   "ignore": [],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s. Deliberate: BUDGET and SCHADE stay; the original loses both labels after a question."
+  },
+  {
+   "id": "de-buy-full",
+   "source": "m_showroom.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, last car, KOPEN",
+   "reference": "evidence/original/screens/de-buy-full.png",
+   "port": "evidence/port/screens/de-buy-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-newq-full",
+   "source": "m_hoofdmenu.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. NIEUWE SPELER",
+   "reference": "evidence/original/screens/de-newq-full.png",
+   "port": "evidence/port/screens/de-newq-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-list-full",
+   "source": "m_newplayer.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. NIEUWE SPELER, JA",
+   "reference": "evidence/original/screens/de-list-full.png",
+   "port": "evidence/port/screens/de-list-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-list3-full",
+   "source": "m_newplayer.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. NIEUWE SPELER, JA, select the fifth line",
+   "reference": "evidence/original/screens/de-list3-full.png",
+   "port": "evidence/port/screens/de-list3-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-delete-full",
+   "source": "m_newplayer.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. the player list, fifth line, Verwijderen",
+   "reference": "evidence/original/screens/de-delete-full.png",
+   "port": "evidence/port/screens/de-delete-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-quit-full",
+   "source": "m_hoofdmenu.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. EINDE",
+   "reference": "evidence/original/screens/de-quit-full.png",
+   "port": "evidence/port/screens/de-quit-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-show0-full",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 1",
+   "reference": "evidence/original/screens/de-show0-full.png",
+   "port": "evidence/port/screens/de-show0-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show1-full",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 2",
+   "reference": "evidence/original/screens/de-show1-full.png",
+   "port": "evidence/port/screens/de-show1-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show2-full",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 3",
+   "reference": "evidence/original/screens/de-show2-full.png",
+   "port": "evidence/port/screens/de-show2-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show3-full",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 4",
+   "reference": "evidence/original/screens/de-show3-full.png",
+   "port": "evidence/port/screens/de-show3-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show4-full",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 5",
+   "reference": "evidence/original/screens/de-show4-full.png",
+   "port": "evidence/port/screens/de-show4-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show5-full",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. GARAGE, SHOWROOM, car 6",
+   "reference": "evidence/original/screens/de-show5-full.png",
+   "port": "evidence/port/screens/de-show5-full.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-stand0-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 1",
+   "reference": "evidence/original/screens/de-stand0-full.png",
+   "port": "evidence/port/screens/de-stand0-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand1-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 2",
+   "reference": "evidence/original/screens/de-stand1-full.png",
+   "port": "evidence/port/screens/de-stand1-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand2-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 3",
+   "reference": "evidence/original/screens/de-stand2-full.png",
+   "port": "evidence/port/screens/de-stand2-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand3-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 4",
+   "reference": "evidence/original/screens/de-stand3-full.png",
+   "port": "evidence/port/screens/de-stand3-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand4-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 5",
+   "reference": "evidence/original/screens/de-stand4-full.png",
+   "port": "evidence/port/screens/de-stand4-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand5-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 6",
+   "reference": "evidence/original/screens/de-stand5-full.png",
+   "port": "evidence/port/screens/de-stand5-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand6-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 7",
+   "reference": "evidence/original/screens/de-stand6-full.png",
+   "port": "evidence/port/screens/de-stand6-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand7-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 8",
+   "reference": "evidence/original/screens/de-stand7-full.png",
+   "port": "evidence/port/screens/de-stand7-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand8-full",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with nine players with the longest names; the first has everything and finished the career. STANDEN, tab 9",
+   "reference": "evidence/original/screens/de-stand8-full.png",
+   "port": "evidence/port/screens/de-stand8-full.png",
+   "ignore": []
+  },
+  {
+   "id": "de-main-half",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. the main menu",
+   "reference": "evidence/original/screens/de-main-half.png",
+   "port": "evidence/port/screens/de-main-half.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-garage-half",
+   "source": "m_garage.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE",
+   "reference": "evidence/original/screens/de-garage-half.png",
+   "port": "evidence/port/screens/de-garage-half.png",
+   "ignore": [],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-repair-half",
+   "source": "m_garage.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, click REPAREREN",
+   "reference": "evidence/original/screens/de-repair-half.png",
+   "port": "evidence/port/screens/de-repair-half.png",
+   "ignore": [],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-part-half",
+   "source": "m_garage.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, click MOTOR",
+   "reference": "evidence/original/screens/de-part-half.png",
+   "port": "evidence/port/screens/de-part-half.png",
+   "ignore": [],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s. Deliberate: BUDGET and SCHADE stay; the original loses both labels after a question."
+  },
+  {
+   "id": "de-buy-half",
+   "source": "m_showroom.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, last car, KOPEN",
+   "reference": "evidence/original/screens/de-buy-half.png",
+   "port": "evidence/port/screens/de-buy-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-newq-half",
+   "source": "m_hoofdmenu.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. NIEUWE SPELER",
+   "reference": "evidence/original/screens/de-newq-half.png",
+   "port": "evidence/port/screens/de-newq-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-list-half",
+   "source": "m_newplayer.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. NIEUWE SPELER, JA",
+   "reference": "evidence/original/screens/de-list-half.png",
+   "port": "evidence/port/screens/de-list-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-list3-half",
+   "source": "m_newplayer.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. NIEUWE SPELER, JA, select the fifth line",
+   "reference": "evidence/original/screens/de-list3-half.png",
+   "port": "evidence/port/screens/de-list3-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-delete-half",
+   "source": "m_newplayer.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. the player list, fifth line, Verwijderen",
+   "reference": "evidence/original/screens/de-delete-half.png",
+   "port": "evidence/port/screens/de-delete-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-quit-half",
+   "source": "m_hoofdmenu.cpp, janeereq.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. EINDE",
+   "reference": "evidence/original/screens/de-quit-half.png",
+   "port": "evidence/port/screens/de-quit-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-show0-half",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 1",
+   "reference": "evidence/original/screens/de-show0-half.png",
+   "port": "evidence/port/screens/de-show0-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show1-half",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 2",
+   "reference": "evidence/original/screens/de-show1-half.png",
+   "port": "evidence/port/screens/de-show1-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show2-half",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 3",
+   "reference": "evidence/original/screens/de-show2-half.png",
+   "port": "evidence/port/screens/de-show2-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show3-half",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 4",
+   "reference": "evidence/original/screens/de-show3-half.png",
+   "port": "evidence/port/screens/de-show3-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show4-half",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 5",
+   "reference": "evidence/original/screens/de-show4-half.png",
+   "port": "evidence/port/screens/de-show4-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-show5-half",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. GARAGE, SHOWROOM, car 6",
+   "reference": "evidence/original/screens/de-show5-half.png",
+   "port": "evidence/port/screens/de-show5-half.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-stand0-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 1",
+   "reference": "evidence/original/screens/de-stand0-half.png",
+   "port": "evidence/port/screens/de-stand0-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand1-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 2",
+   "reference": "evidence/original/screens/de-stand1-half.png",
+   "port": "evidence/port/screens/de-stand1-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand2-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 3",
+   "reference": "evidence/original/screens/de-stand2-half.png",
+   "port": "evidence/port/screens/de-stand2-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand3-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 4",
+   "reference": "evidence/original/screens/de-stand3-half.png",
+   "port": "evidence/port/screens/de-stand3-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand4-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 5",
+   "reference": "evidence/original/screens/de-stand4-half.png",
+   "port": "evidence/port/screens/de-stand4-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand5-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 6",
+   "reference": "evidence/original/screens/de-stand5-half.png",
+   "port": "evidence/port/screens/de-stand5-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand6-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 7",
+   "reference": "evidence/original/screens/de-stand6-half.png",
+   "port": "evidence/port/screens/de-stand6-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand7-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 8",
+   "reference": "evidence/original/screens/de-stand7-half.png",
+   "port": "evidence/port/screens/de-stand7-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-stand8-half",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "a save with one player before the fourth stage. STANDEN, tab 9",
+   "reference": "evidence/original/screens/de-stand8-half.png",
+   "port": "evidence/port/screens/de-stand8-half.png",
+   "ignore": []
+  },
+  {
+   "id": "de-hover",
+   "source": "menu buttons (menu.dat 1.4)",
+   "how": "half save. the pointer over the second button",
+   "reference": "evidence/original/screens/de-hover.png",
+   "port": "evidence/port/screens/de-hover.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-focus",
+   "source": "menu buttons (menu.dat 1.4)",
+   "how": "half save. the Down key",
+   "reference": "evidence/original/screens/de-focus.png",
+   "port": "evidence/port/screens/de-focus.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-opt",
+   "source": "m_opties.cpp (menu.dat 1.4)",
+   "how": "half save. OPTIES",
+   "reference": "evidence/original/screens/de-opt.png",
+   "port": "evidence/port/screens/de-opt.png",
+   "ignore": [],
+   "difference": "Deliberate: the port has the 3D card chosen, which is how it draws. The original starts at 320 x 200."
+  },
+  {
+   "id": "de-opt-changed",
+   "source": "m_opties.cpp (menu.dat 1.4)",
+   "how": "half save. OPTIES: effects off, volume, 640 x 480, the easy level",
+   "reference": "evidence/original/screens/de-opt-changed.png",
+   "port": "evidence/port/screens/de-opt-changed.png",
+   "ignore": []
+  },
+  {
+   "id": "de-opt-back",
+   "source": "m_opties.cpp (menu.dat 1.4)",
+   "how": "half save. OPTIES changed, Annuleren, OPTIES again",
+   "reference": "evidence/original/screens/de-opt-back.png",
+   "port": "evidence/port/screens/de-opt-back.png",
+   "ignore": [],
+   "difference": "Deliberate: the port has the 3D card chosen, which is how it draws. The original starts at 320 x 200."
+  },
+  {
+   "id": "de-ctl",
+   "source": "m_bediening.cpp (menu.dat 1.4)",
+   "how": "half save. BESTURING",
+   "reference": "evidence/original/screens/de-ctl.png",
+   "port": "evidence/port/screens/de-ctl.png",
+   "ignore": []
+  },
+  {
+   "id": "de-ctl-joy",
+   "source": "m_bediening.cpp (menu.dat 1.4)",
+   "how": "half save. BESTURING, the joystick",
+   "reference": "evidence/original/screens/de-ctl-joy.png",
+   "port": "evidence/port/screens/de-ctl-joy.png",
+   "ignore": []
+  },
+  {
+   "id": "de-ctl-sens",
+   "source": "m_bediening.cpp (menu.dat 1.4)",
+   "how": "half save. BESTURING, the joystick, the sensitivity moved",
+   "reference": "evidence/original/screens/de-ctl-sens.png",
+   "port": "evidence/port/screens/de-ctl-sens.png",
+   "ignore": []
+  },
+  {
+   "id": "de-ctl-bind",
+   "source": "m_bediening.cpp 0x402fb0 (menu.dat 1.4)",
+   "how": "half save. BESTURING, Instellen: the first key is asked for",
+   "reference": "evidence/original/screens/de-ctl-bind.png",
+   "port": "evidence/port/screens/de-ctl-bind.png",
+   "ignore": [
+    {
+     "box": [
+      520,
+      170,
+      60,
+      26
+     ],
+     "why": "the key blinks"
+    }
+   ]
+  },
+  {
+   "id": "de-ctl-bind1",
+   "source": "m_bediening.cpp 0x402fb0 (menu.dat 1.4)",
+   "how": "half save. BESTURING, Instellen, one key given",
+   "reference": "evidence/original/screens/de-ctl-bind1.png",
+   "port": "evidence/port/screens/de-ctl-bind1.png",
+   "ignore": [
+    {
+     "box": [
+      520,
+      200,
+      60,
+      26
+     ],
+     "why": "the key blinks"
+    }
+   ]
+  },
+  {
+   "id": "de-ctl-bound",
+   "source": "m_bediening.cpp (menu.dat 1.4)",
+   "how": "half save. BESTURING, six new keys",
+   "reference": "evidence/original/screens/de-ctl-bound.png",
+   "port": "evidence/port/screens/de-ctl-bound.png",
+   "ignore": []
+  },
+  {
+   "id": "de-opt-help",
+   "source": "play_help 0x411f6f (menu.dat 1.4)",
+   "how": "half save. OPTIES, HELP, 3.6 s later",
+   "reference": "evidence/original/screens/de-opt-help.png",
+   "port": "evidence/port/screens/de-opt-help.png",
+   "ignore": [
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ],
+   "difference": "The original darkens the screen slowly, so its picture was taken while it was still busy. Compared by eye."
+  },
+  {
+   "id": "de-ctl-help",
+   "source": "play_help 0x411f6f (menu.dat 1.4)",
+   "how": "half save. BESTURING, HELP, 3.6 s later",
+   "reference": "evidence/original/screens/de-ctl-help.png",
+   "port": "evidence/port/screens/de-ctl-help.png",
+   "ignore": [
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "de-gar-help",
+   "source": "play_help 0x411f6f (menu.dat 1.4)",
+   "how": "half save. GARAGE, HELP, 3.6 s later",
+   "reference": "evidence/original/screens/de-gar-help.png",
+   "port": "evidence/port/screens/de-gar-help.png",
+   "ignore": [
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-stand-help",
+   "source": "play_help 0x411f6f (menu.dat 1.4)",
+   "how": "half save. STANDEN, HELP, 3.6 s later",
+   "reference": "evidence/original/screens/de-stand-help.png",
+   "port": "evidence/port/screens/de-stand-help.png",
+   "ignore": [
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ],
+   "difference": "The original darkens the screen slowly, so its picture was taken while it was still busy. Compared by eye."
+  },
+  {
+   "id": "de-help1",
+   "source": "play_help 0x411f6f (menu.dat 1.4)",
+   "how": "half save. HELP in the main menu, 3.6 s later",
+   "reference": "evidence/original/screens/de-help1.png",
+   "port": "evidence/port/screens/de-help1.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    },
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ],
+   "difference": "The original darkens the screen slowly, so its picture was taken while it was still busy. Compared by eye."
+  },
+  {
+   "id": "de-help2",
+   "source": "play_help 0x411f6f (menu.dat 1.4)",
+   "how": "half save. HELP in the main menu, 6.6 s later",
+   "reference": "evidence/original/screens/de-help2.png",
+   "port": "evidence/port/screens/de-help2.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    },
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ],
+   "difference": "The original darkens the screen slowly, so its picture was taken while it was still busy. Compared by eye."
+  },
+  {
+   "id": "de-help3",
+   "source": "play_help 0x411f6f (menu.dat 1.4)",
+   "how": "half save. HELP in the main menu, 9.6 s later",
+   "reference": "evidence/original/screens/de-help3.png",
+   "port": "evidence/port/screens/de-help3.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    },
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "de-help4",
+   "source": "play_help 0x411f6f (menu.dat 1.4)",
+   "how": "half save. HELP in the main menu, 12.6 s later",
+   "reference": "evidence/original/screens/de-help4.png",
+   "port": "evidence/port/screens/de-help4.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    },
+    {
+     "box": [
+      586,
+      8,
+      54,
+      60
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "de-first",
+   "source": "m_newplayer.cpp (menu.dat 1.4)",
+   "how": "no save, started with /FIRST as the launcher does",
+   "reference": "evidence/original/screens/de-first.png",
+   "port": "evidence/port/screens/de-first.png",
+   "ignore": [
+    {
+     "box": [
+      316,
+      236,
+      34,
+      52
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    },
+    {
+     "box": [
+      316,
+      460,
+      40,
+      20
+     ],
+     "why": "the mouse pointer stands elsewhere"
+    }
+   ]
+  },
+  {
+   "id": "de-name",
+   "source": "m_newplayer.cpp (menu.dat 1.4)",
+   "how": "no save, click the first line",
+   "reference": "evidence/original/screens/de-name.png",
+   "port": "evidence/port/screens/de-name.png",
+   "ignore": []
+  },
+  {
+   "id": "de-name-long",
+   "source": "m_newplayer.cpp (menu.dat 1.4)",
+   "how": "no save, twelve times W typed",
+   "reference": "evidence/original/screens/de-name-long.png",
+   "port": "evidence/port/screens/de-name-long.png",
+   "ignore": [],
+   "difference": "Deliberate: the port types over the whole default name at once and its cursor stands behind the last letter."
+  },
+  {
+   "id": "de-np-show",
+   "source": "m_showroom.cpp (menu.dat 1.4)",
+   "how": "a new player with the longest name: show",
+   "reference": "evidence/original/screens/de-np-show.png",
+   "port": "evidence/port/screens/de-np-show.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      300,
+      164,
+      116
+     ],
+     "why": "the turning car in the showroom: another moment of its turn"
+    }
+   ],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-np-garage",
+   "source": "m_garage.cpp (menu.dat 1.4)",
+   "how": "a new player with the longest name: garage",
+   "reference": "evidence/original/screens/de-np-garage.png",
+   "port": "evidence/port/screens/de-np-garage.png",
+   "ignore": [],
+   "difference": "Deliberate: the port writes km/h; Autobahn Raser wrote km/s."
+  },
+  {
+   "id": "de-np-main",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "a new player with the longest name: main",
+   "reference": "evidence/original/screens/de-np-main.png",
+   "port": "evidence/port/screens/de-np-main.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-np-ask",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "a new player with the longest name: ask",
+   "reference": "evidence/original/screens/de-np-ask.png",
+   "port": "evidence/port/screens/de-np-ask.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-np-list",
+   "source": "m_newplayer.cpp (menu.dat 1.4)",
+   "how": "a new player with the longest name: list",
+   "reference": "evidence/original/screens/de-np-list.png",
+   "port": "evidence/port/screens/de-np-list.png",
+   "ignore": []
+  },
+  {
+   "id": "de-end-won-film",
+   "source": "win.smk / lose.smk (menu.dat 1.4)",
+   "how": "the career won after the last stage: film",
+   "reference": "evidence/original/screens/de-end-won-film.png",
+   "port": "evidence/port/screens/de-end-won-film.png",
+   "ignore": [],
+   "difference": "The same film, some frames apart."
+  },
+  {
+   "id": "de-end-won-standings",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "the career won after the last stage: standings",
+   "reference": "evidence/original/screens/de-end-won-standings.png",
+   "port": "evidence/port/screens/de-end-won-standings.png",
+   "ignore": []
+  },
+  {
+   "id": "de-end-won-main",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "the career won after the last stage: main",
+   "reference": "evidence/original/screens/de-end-won-main.png",
+   "port": "evidence/port/screens/de-end-won-main.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-end-won-main2",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "the career won after the last stage: main2",
+   "reference": "evidence/original/screens/de-end-won-main2.png",
+   "port": "evidence/port/screens/de-end-won-main2.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-end-won-quit",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "the career won after the last stage: quit",
+   "reference": "evidence/original/screens/de-end-won-quit.png",
+   "port": "evidence/port/screens/de-end-won-quit.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-end-lost-film",
+   "source": "win.smk / lose.smk (menu.dat 1.4)",
+   "how": "the career lost after the last stage: film",
+   "reference": "evidence/original/screens/de-end-lost-film.png",
+   "port": "evidence/port/screens/de-end-lost-film.png",
+   "ignore": [],
+   "difference": "The same film, some frames apart."
+  },
+  {
+   "id": "de-end-lost-standings",
+   "source": "m_standings.cpp (menu.dat 1.4)",
+   "how": "the career lost after the last stage: standings",
+   "reference": "evidence/original/screens/de-end-lost-standings.png",
+   "port": "evidence/port/screens/de-end-lost-standings.png",
+   "ignore": []
+  },
+  {
+   "id": "de-end-lost-main",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "the career lost after the last stage: main",
+   "reference": "evidence/original/screens/de-end-lost-main.png",
+   "port": "evidence/port/screens/de-end-lost-main.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-end-lost-main2",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "the career lost after the last stage: main2",
+   "reference": "evidence/original/screens/de-end-lost-main2.png",
+   "port": "evidence/port/screens/de-end-lost-main2.png",
+   "ignore": [
+    {
+     "box": [
+      432,
+      128,
+      172,
+      100
+     ],
+     "why": "the turning car: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-end-lost-quit",
+   "source": "m_hoofdmenu.cpp (menu.dat 1.4)",
+   "how": "the career lost after the last stage: quit",
+   "reference": "evidence/original/screens/de-end-lost-quit.png",
+   "port": "evidence/port/screens/de-end-lost-quit.png",
+   "ignore": [
+    {
+     "box": [
+      440,
+      96,
+      164,
+      132
+     ],
+     "why": "the turning car behind the question: another moment of its turn"
+    }
+   ]
+  },
+  {
+   "id": "de-race-countdown",
+   "source": "race camera and countdown (spel.dat 1.4)",
+   "how": "half save, START, the countdown",
+   "reference": "evidence/original/screens/de-race-countdown.png",
+   "port": "evidence/port/screens/de-race-countdown.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "de-race-quit",
+   "source": "the question while racing (spel.dat 1.4)",
+   "how": "Escape during the race",
+   "reference": "evidence/original/screens/de-race-quit.png",
+   "port": "evidence/port/screens/de-race-quit.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "de-race-pause",
+   "source": "the pause (spel.dat 1.4)",
+   "how": "P during the race",
+   "reference": "evidence/original/screens/de-race-pause.png",
+   "port": "evidence/port/screens/de-race-pause.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "de-map",
+   "source": "FUN_0041dc10 and the [PROGRESS] part of Raser.ini",
+   "how": "half save, START",
+   "evidence": "The map is one picture from the archive with a red bar. Wine shows a black window while the original loads, so there is no picture of it.",
+   "ignore": []
+  },
+  {
+   "id": "de-finish-text",
+   "source": "0x40bf30, 0x47ba54 (spel.dat 1.4)",
+   "how": "over the finish: three texts one after another",
+   "reference": "evidence/original/screens/de-finish-text.png",
+   "port": "evidence/port/screens/de-finish-text.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "de-finish-plate",
+   "source": "0x40c530 (spel.dat 1.4)",
+   "how": "7.5 s after the finish",
+   "reference": "evidence/original/screens/de-finish-plate.png",
+   "port": "evidence/port/screens/de-finish-plate.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "de-breakdown",
+   "source": "0x40ce90, 0x40cbe0, 0x40d120 (spel.dat 1.4)",
+   "how": "97 % damage, then into the rails: the road service comes",
+   "reference": "evidence/original/screens/de-breakdown.png",
+   "port": "evidence/port/screens/de-breakdown.png",
+   "ignore": [],
+   "difference": "A moving 3D scene: compared by eye for camera, layout, texts, colors and artwork. The sky is chosen by the clock, and traffic and moment differ."
+  },
+  {
+   "id": "de-time-over",
+   "source": "0x4132e0, 0x40c9d0 ZEIT IST UM and SPIELENDE",
+   "how": "the stage time runs out",
+   "evidence": "Raser.ini [MAPS] gives every stage 10000 seconds, 2 hours and 46 minutes, so a player never sees it. The port has no time limit here.",
+   "ignore": []
+  },
+  {
+   "id": "de-police",
+   "source": "0x40d410, 0x40d660, texts at 0x47bd68",
+   "how": "the police or a speed camera catches the player",
+   "evidence": "The same plate function 0x40d120 as de-breakdown with other texts, drawn by the same port code (ar.c, MSG). Not reached in the running original.",
+   "ignore": []
+  }
+ ],
+ "replaced": [],
+ "behavior": [],
+ "cases": {
+  "first-start": [
+   "nl-first",
+   "nl-np-show",
+   "nl-np-garage",
+   "nl-np-main",
+   "nl-np-list",
+   "de-first",
+   "de-name",
+   "de-np-show",
+   "de-np-garage",
+   "de-np-main",
+   "de-np-list"
+  ],
+  "every-menu": [
+   "nl-main-full",
+   "nl-garage-full",
+   "nl-repair-full",
+   "nl-part-full",
+   "nl-buy-full",
+   "nl-newq-full",
+   "nl-list-full",
+   "nl-delete-full",
+   "nl-quit-full",
+   "nl-show0-full",
+   "nl-show1-full",
+   "nl-show2-full",
+   "nl-show3-full",
+   "nl-show4-full",
+   "nl-show5-full",
+   "nl-stand0-full",
+   "nl-stand1-full",
+   "nl-stand2-full",
+   "nl-stand3-full",
+   "nl-stand4-full",
+   "nl-stand5-full",
+   "nl-stand6-full",
+   "nl-stand7-full",
+   "nl-main-half",
+   "nl-garage-half",
+   "nl-repair-half",
+   "nl-part-half",
+   "nl-buy-half",
+   "nl-newq-half",
+   "nl-list-half",
+   "nl-delete-half",
+   "nl-quit-half",
+   "nl-show0-half",
+   "nl-show1-half",
+   "nl-show2-half",
+   "nl-show3-half",
+   "nl-show4-half",
+   "nl-show5-half",
+   "nl-stand0-half",
+   "nl-stand1-half",
+   "nl-stand2-half",
+   "nl-stand3-half",
+   "nl-stand4-half",
+   "nl-stand5-half",
+   "nl-stand6-half",
+   "nl-stand7-half",
+   "nl-opt",
+   "nl-ctl",
+   "nl-opt-help",
+   "nl-ctl-help",
+   "nl-gar-help",
+   "nl-stand-help",
+   "nl-help1",
+   "nl-help2",
+   "nl-help3",
+   "nl-help4",
+   "nl-np-ask",
+   "de-main-full",
+   "de-garage-full",
+   "de-repair-full",
+   "de-part-full",
+   "de-buy-full",
+   "de-newq-full",
+   "de-list-full",
+   "de-delete-full",
+   "de-quit-full",
+   "de-show0-full",
+   "de-show1-full",
+   "de-show2-full",
+   "de-show3-full",
+   "de-show4-full",
+   "de-show5-full",
+   "de-stand0-full",
+   "de-stand1-full",
+   "de-stand2-full",
+   "de-stand3-full",
+   "de-stand4-full",
+   "de-stand5-full",
+   "de-stand6-full",
+   "de-stand7-full",
+   "de-stand8-full",
+   "de-main-half",
+   "de-garage-half",
+   "de-repair-half",
+   "de-part-half",
+   "de-buy-half",
+   "de-newq-half",
+   "de-list-half",
+   "de-delete-half",
+   "de-quit-half",
+   "de-show0-half",
+   "de-show1-half",
+   "de-show2-half",
+   "de-show3-half",
+   "de-show4-half",
+   "de-show5-half",
+   "de-stand0-half",
+   "de-stand1-half",
+   "de-stand2-half",
+   "de-stand3-half",
+   "de-stand4-half",
+   "de-stand5-half",
+   "de-stand6-half",
+   "de-stand7-half",
+   "de-stand8-half",
+   "de-opt",
+   "de-ctl",
+   "de-opt-help",
+   "de-ctl-help",
+   "de-gar-help",
+   "de-stand-help",
+   "de-help1",
+   "de-help2",
+   "de-help3",
+   "de-help4",
+   "de-name",
+   "de-np-ask"
+  ],
+  "settings": [
+   "nl-opt",
+   "nl-opt-changed",
+   "nl-opt-back",
+   "nl-ctl",
+   "nl-ctl-joy",
+   "nl-ctl-sens",
+   "nl-ctl-bind",
+   "nl-ctl-bind1",
+   "nl-ctl-bound",
+   "de-opt",
+   "de-opt-changed",
+   "de-opt-back",
+   "de-ctl",
+   "de-ctl-joy",
+   "de-ctl-sens",
+   "de-ctl-bind",
+   "de-ctl-bind1",
+   "de-ctl-bound"
+  ],
+  "in-game-menu": [
+   "nl-race-quit",
+   "nl-race-pause",
+   "de-race-quit",
+   "de-race-pause"
+  ],
+  "quit": [
+   "nl-quit-full",
+   "nl-quit-half",
+   "nl-race-quit",
+   "de-quit-full",
+   "de-quit-half",
+   "de-end-won-quit",
+   "de-end-lost-quit",
+   "de-race-quit"
+  ],
+  "failure": [
+   "nl-time-over",
+   "nl-race-over",
+   "nl-total-loss",
+   "nl-arrested",
+   "de-breakdown",
+   "de-time-over",
+   "de-police"
+  ],
+  "result": [
+   "nl-finish-camera",
+   "nl-finish-plate",
+   "de-finish-text",
+   "de-finish-plate"
+  ],
+  "finished-game": [
+   "nl-main-full",
+   "nl-garage-full",
+   "nl-repair-full",
+   "nl-part-full",
+   "nl-buy-full",
+   "nl-newq-full",
+   "nl-list-full",
+   "nl-list3-full",
+   "nl-delete-full",
+   "nl-quit-full",
+   "nl-show0-full",
+   "nl-show1-full",
+   "nl-show2-full",
+   "nl-show3-full",
+   "nl-show4-full",
+   "nl-show5-full",
+   "nl-stand0-full",
+   "nl-stand1-full",
+   "nl-stand2-full",
+   "nl-stand3-full",
+   "nl-stand4-full",
+   "nl-stand5-full",
+   "nl-stand6-full",
+   "nl-stand7-full",
+   "nl-end-won-film",
+   "nl-end-won-standings",
+   "nl-end-won-main2",
+   "nl-end-lost-film",
+   "nl-end-lost-standings",
+   "nl-end-lost-main2",
+   "de-main-full",
+   "de-garage-full",
+   "de-repair-full",
+   "de-part-full",
+   "de-buy-full",
+   "de-newq-full",
+   "de-list-full",
+   "de-list3-full",
+   "de-delete-full",
+   "de-quit-full",
+   "de-show0-full",
+   "de-show1-full",
+   "de-show2-full",
+   "de-show3-full",
+   "de-show4-full",
+   "de-show5-full",
+   "de-stand0-full",
+   "de-stand1-full",
+   "de-stand2-full",
+   "de-stand3-full",
+   "de-stand4-full",
+   "de-stand5-full",
+   "de-stand6-full",
+   "de-stand7-full",
+   "de-stand8-full",
+   "de-end-won-film",
+   "de-end-won-standings",
+   "de-end-won-main",
+   "de-end-won-main2",
+   "de-end-lost-film",
+   "de-end-lost-standings",
+   "de-end-lost-main",
+   "de-end-lost-main2"
+  ],
+  "reward": [
+   "nl-end-won-film",
+   "nl-end-won-standings",
+   "nl-end-lost-film",
+   "nl-end-lost-standings",
+   "de-end-won-film",
+   "de-end-won-standings",
+   "de-end-lost-film",
+   "de-end-lost-standings"
+  ],
+  "full-list": [
+   "nl-list-full",
+   "nl-list3-full",
+   "nl-stand0-full",
+   "nl-stand1-full",
+   "nl-stand2-full",
+   "nl-stand3-full",
+   "nl-stand4-full",
+   "nl-stand5-full",
+   "nl-stand6-full",
+   "nl-stand7-full",
+   "de-list-full",
+   "de-list3-full",
+   "de-stand0-full",
+   "de-stand1-full",
+   "de-stand2-full",
+   "de-stand3-full",
+   "de-stand4-full",
+   "de-stand5-full",
+   "de-stand6-full",
+   "de-stand7-full",
+   "de-stand8-full"
+  ],
+  "longest-text": [
+   "nl-list-full",
+   "nl-name-long",
+   "de-list-full",
+   "de-name-long"
+  ],
+  "control-states": [
+   "nl-garage-full",
+   "nl-list3-full",
+   "nl-garage-half",
+   "nl-list3-half",
+   "nl-hover",
+   "nl-focus",
+   "nl-opt-changed",
+   "nl-ctl-joy",
+   "nl-ctl-bind",
+   "de-garage-full",
+   "de-list3-full",
+   "de-garage-half",
+   "de-list3-half",
+   "de-hover",
+   "de-focus",
+   "de-opt-changed",
+   "de-ctl-joy",
+   "de-ctl-bind"
+  ]
+ },
+ "outside": []
+}
