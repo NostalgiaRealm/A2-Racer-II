@@ -16,6 +16,8 @@
 #ifndef A2_AI_WORLD_H
 #define A2_AI_WORLD_H
 
+#include "ai_lane.h"
+
 #include "drive.h"
 #include "track.h"
 
@@ -77,6 +79,10 @@ typedef struct {
     int rank;           /* racers ahead of the player (0x4d9e60) */
     int skid, stopped;  /* 0x4a63dc, 0x4a63e4 */
     int mode;           /* the game mode 0x4d9a7c */
+    /* Autobahn Raser: every vehicle on the road, and which carriageway and lane
+     * the player is on */
+    const a2_ai_vehicle *vehicles;
+    int vehicle_count, side, lane;
 } a2_ai_player;
 
 /* A vehicle a cop can chase. */

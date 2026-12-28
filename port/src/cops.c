@@ -1,5 +1,6 @@
 /* The police on the new AI model; see cops.h. */
 #include "cops.h"
+#include "ai_old.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -32,6 +33,10 @@ typedef struct {
     int rec;     /* its record, -1 when parked */
     int retired; /* freed by state 8 beyond 30 chunks (object +0x34 = 0) */
     int siren;   /* 0x40c640 */
+    /* Autobahn Raser (0x406d10) */
+    a2_old_ai old;
+    int os, cat;
+    float ot;
 } cop_car;
 
 typedef struct {
@@ -78,7 +83,7 @@ static int height_fn(void *ud, float x, float z, float *y)
 a2_cops *a2_cops_create(a2_scene *scene, const a2_archive *rcs, const a2_anims *anims,
                         const a2_track *track, const a2_aiw *w, const a2_cops_config *cfg)
 {
-    if (!scene || !track || !w || !cfg || !cfg->player_car)
+    if (!scene || !track || !w || !cfg || (!cfg->player_car && !cfg->old_ai))
         return NULL;
     a2_cops *c = calloc(1, sizeof(*c));
     if (!c)
@@ -109,6 +114,13 @@ a2_cops *a2_cops_create(a2_scene *scene, const a2_archive *rcs, const a2_anims *
         k->chunk = o->chunk;
         k->wp = a2_aiw_nearest(w, o->chunk, o->x, o->y, o->z, 1);
         k->rec = -1;
+        if (cfg->old_ai) {
+            int side = 1, lane;
+            lane = a2_old_vehicle(scene, w, o->x, o->y, o->z, 0.0f, &side).lane;
+            a2_drive d = k->c.d;
+            a2_old_ai_place(&k->old, scene, w, o->chunk, lane, side, 0, cfg->difficulty == 0);
+            k->old.d = d;
+        }
     }
     for (int r = 0; r < RECORDS; r++)
         c->rec[r].cop = -1;
@@ -674,10 +686,129 @@ static void track_chunk(a2_cops *c, record *R, cop_car *k, float dt)
     R->chunk_time = 0.0f;
 }
 
+/* 0x407700: what the player does wrong here: 1 too fast, 2 the wrong side */
+static int offence(const a2_cops *c, const a2_ai_player *p)
+{
+    if (!p->side)
+        return 2;
+    float limit = 1e9f;
+    int t = backtrack_speed(c->w, p->chunk);
+    if (t == 4)
+        limit = 16.67f;
+    else if (t == 5)
+        limit = 22.22f;
+    else if (t == 6)
+        limit = 33.33f;
+    return p->d->v_fwd > 1.1f * limit ? 1 : 0;
+}
+
+static int old_update(a2_cops *c, const a2_ai_player *p, float dt)
+{
+    int caught = 0;
+    for (int i = 0; p && p->d && i < c->count; i++) {
+        cop_car *k = &c->cops[i];
+        a2_old_ai *a = &k->old;
+        if (k->retired)
+            continue;
+        a->d = k->c.d;
+        int gap = a2_aiw_chunk_dist(c->w, k->chunk, p->chunk);
+        if (k->os == 0) {
+            if (gap >= 2 || p->mode != 0 || !(k->cat = offence(c, p))) {
+                a2_drive *d = &k->c.d;
+                float keep = powf(0.5f, dt * 15.0f);
+                d->v_lat *= keep;
+                d->v_fwd *= keep;
+                d->yaw_rate *= keep;
+                a2_drive_integrate(d, dt);
+                continue;
+            }
+            k->os = 1;
+            k->ot = 0.0f;
+            k->rec = 0;
+            a->beh = 14;
+            a2_old_ai_seat(a, c->scene, c->w);
+            siren(k, 1);
+        }
+        k->ot += dt;
+        const a2_old_beh *b = a2_old_behaviour(a->beh, a->easy);
+        float pv = p->d->v_fwd;
+        int ahead = gap && a2_aiw_ahead(c->w, k->chunk, p->chunk);
+        a2_lane_info L[8];
+        int lanes = 0, want = a->lane, scan = 1;
+        a->cap = 1000.0f;
+        a->chosen = b->preferred;
+        if (!a2_old_ai_contact(a, c->scene, c->w, dt)) {
+            lanes = a2_old_ai_lanes(a, c->scene, p->vehicles, p->vehicle_count, L);
+            if (k->os == 1) {
+                if (k->ot >= 40.0f || p->mode == 3 || p->mode == 6) {
+                    k->os = 3;
+                } else if (!ahead) {
+                    a->cap = gap >= 6 ? b->preferred : fmaxf(15.0f, 1.25f * pv);
+                } else if (a->side == p->side) {
+                    want = p->lane;
+                    if (a->lane != p->lane) {
+                        a->chosen = 0.5f * pv;
+                        scan = 0;
+                    } else if (gap == 1 && k->ot > 5.0f && p->mode == 0) {
+                        k->os = 2;
+                        siren(k, 0);
+                        caught = 1 + k->cat;
+                        for (int j = 0; j < c->count; j++) /* the others leave */
+                            if (j != i && c->cops[j].os == 1) {
+                                c->cops[j].os = 3;
+                                siren(&c->cops[j], 0);
+                            }
+                        a->chosen = 0.0f;
+                        scan = 0;
+                    } else {
+                        a->cap = pv;
+                    }
+                } else {
+                    a->chosen = 0.8f * pv;
+                    scan = 0;
+                }
+                if (k->os == 1 && !ahead && lanes) {
+                    /* 0x409ba0: past the player on the freest lane */
+                    int wish = a->side == p->side ? p->lane : lanes - 1;
+                    want = wish < lanes ? wish : lanes - 1;
+                    for (int l = 0; l < lanes; l++)
+                        if (L[l].front < L[want].front ||
+                            (L[l].front == L[want].front && L[l].front_range > L[want].front_range))
+                            want = l;
+                }
+            }
+            if (k->os == 2) {
+                a->chosen = 0.5f * pv;
+                scan = 0;
+                if (p->mode != 8 && k->ot > 1.0f && !caught)
+                    k->os = 3;
+            }
+            if (k->os == 3) {
+                siren(k, 0);
+                a->beh = 2;
+                want = lanes - 1;
+            }
+            if (lanes)
+                a2_old_ai_change(a, c->scene, scan ? L : NULL, want);
+            a2_old_ai_drive(a, c->scene, c->w, dt);
+        }
+        k->c.d = a->d;
+        k->chunk = a->chunk;
+        k->wp = a->w0;
+        if (k->os == 3 && a2_aiw_chunk_dist(c->w, k->chunk, p->chunk) > c->cfg.visible)
+            k->retired = 1;
+    }
+    if (caught)
+        c->times_caught++;
+    return caught;
+}
+
 int a2_cops_update(a2_cops *c, const a2_ai_player *p, a2_racers *racers, float dt)
 {
     if (!c || dt <= 0.0f)
         return 0;
+    if (c->cfg.old_ai)
+        return old_update(c, p, dt);
     c->clock += dt;
     if (c->message && c->clock - c->message_at > 4.0f) {
         /* The arrest is a two-message sequence in the original: mode 6's

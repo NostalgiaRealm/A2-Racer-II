@@ -7,7 +7,7 @@
 #include <string.h>
 
 /* The game's own rd_chunk.cpp limits; used as sanity bounds while parsing. */
-static const uint32_t rmp_list_max[A2_RMP_LISTS] = {16, 24, 12, 64};
+static const uint32_t rmp_list_max[A2_RMP_LISTS] = {64, 64, 64, 64}; /* the German stages go past v1.01's table */
 
 static char *join_path(const char *dir, const char *stem, const char *ext)
 {

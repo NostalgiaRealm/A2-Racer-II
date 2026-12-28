@@ -191,7 +191,23 @@ void a2_image_bleed_keyed(a2_image *im, int passes)
             }
         }
         if (!changed)
-            break;
+            return;
+    }
+    /* What is left is far from any picture, but smaller mip levels still mix it
+     * in: give it the picture's average colour. */
+    size_t n = (size_t)w * h, count = 0;
+    uint64_t sum[3] = {0, 0, 0};
+    for (size_t i = 0; i < n; i++)
+        if (im->rgba[i * 4 + 3]) {
+            for (int c = 0; c < 3; c++)
+                sum[c] += im->rgba[i * 4 + c];
+            count++;
+        }
+    for (size_t i = 0; count && i < n; i++) {
+        uint8_t *p = im->rgba + i * 4;
+        if (!p[3] && p[0] >= 240 && p[1] <= 16 && p[2] >= 112)
+            for (int c = 0; c < 3; c++)
+                p[c] = (uint8_t)(sum[c] / count);
     }
 }
 

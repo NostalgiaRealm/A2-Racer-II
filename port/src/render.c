@@ -108,7 +108,8 @@ struct a2_scene {
     instance *instances;
     int instance_count;
     float anim_time;       /* seconds, for the animated props */
-    unsigned shadow_tex;   /* S_SHADOW_ANIM's texture, 0 until loaded */
+    unsigned shadow_tex;
+    int shadow_solid; /* Autobahn Raser draws it as it is */   /* S_SHADOW_ANIM's texture, 0 until loaded */
     int *chunk_inst_first; /* instances sorted by chunk */
     int *chunk_inst_count;
 };
@@ -1391,6 +1392,8 @@ int a2_scene_load_shadow(a2_scene *s, const a2_archive *rcs, const a2_anims *ani
     const char *tex = NULL;
     resolve_anim(anims, "S_SHADOW_ANIM", mname, sizeof mname, &tex);
     s->shadow_tex = cached_texture(s, rcs, tex ? tex : "s_shadow.pcx");
+    if (!s->shadow_tex) /* Autobahn Raser */
+        s->shadow_solid = (s->shadow_tex = cached_texture(s, rcs, "a_shadow.pcx")) != 0;
     return s->shadow_tex != 0;
 }
 
@@ -1415,7 +1418,7 @@ void a2_scene_draw_shadow(const a2_scene *s, int handle, float x, float z, int c
     glPolygonOffset(-1.0f, -2.0f);
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, s->shadow_tex);
-    glColor4f(1.0f, 1.0f, 1.0f, SHADOW_ALPHA);
+    glColor4f(1.0f, 1.0f, 1.0f, s->shadow_solid ? 1.0f : SHADOW_ALPHA);
     glPushMatrix();
     glTranslatef(x + SHADOW_OFFSET, y + SHADOW_LIFT, z + SHADOW_OFFSET);
     glRotatef(yaw_deg, 0.0f, 1.0f, 0.0f);

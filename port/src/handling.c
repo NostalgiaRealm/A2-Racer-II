@@ -43,10 +43,22 @@ static long va_to_off(const uint8_t *d, size_t n, uint32_t va)
     return -1;
 }
 
+/* Autobahn Raser v1.4 has the same fields without the names; the game knows its
+ * vehicles by their place in the table. */
+#define VA_AR 0x47F878
+#define AR_STRIDE 224
+#define AR_TIMESTAMP 0x36ADBFC9u
+#define AR_SAMPLES 100 /* A2_AR_SAMPLE */
+static const char *const AR_NAME[16] = {
+    "TRABBI_ANIM", "ASTRA_ANIM", "KEVER_ANIM", "BMW_ANIM", "PORSCHE_ANIM", "CLK_ANIM",
+    "R_DIABLO_ANIM", "MPOLIZEI_ANIM", "ADAC_ANIM", "N_GOLF_ANIM", "N_ASTRA_ANIM", "N_BUS_ANIM",
+    "N_VRTAUT_ANIM", "N_POLO_ANIM", "N_BESTEL_ANIM", "N_CALIBR_ANIM"};
+static int name_len = NAME_LEN;
+
 static float fld(const uint8_t *p, int k)
 {
     float f;
-    memcpy(&f, p + NAME_LEN + (size_t)k * 4, 4);
+    memcpy(&f, p + name_len + (size_t)k * 4, 4);
     return f;
 }
 
@@ -62,22 +74,40 @@ int a2_handling_load(a2_handling_table *t, const char *datadir)
         return -1;
     }
     long off = -1;
-    for (size_t i = 0; i < sizeof VA_TABLES / sizeof *VA_TABLES; i++) {
+    int stride = STRIDE, count = A2_HANDLING_COUNT, ar = 0;
+    uint32_t pe = 0, stamp = 0;
+    if (size > 0x200) {
+        memcpy(&pe, image + 0x3c, 4);
+        if (pe + 12 <= size)
+            memcpy(&stamp, image + pe + 8, 4);
+    }
+    name_len = NAME_LEN;
+    if (stamp == AR_TIMESTAMP) {
+        off = va_to_off(image, size, VA_AR);
+        stride = AR_STRIDE;
+        count = count < 16 ? count : 16;
+        name_len = 0;
+        ar = 1;
+    }
+    for (size_t i = 0; !ar && i < sizeof VA_TABLES / sizeof *VA_TABLES; i++) {
         long o = va_to_off(image, size, VA_TABLES[i]);
         if (o >= 0 && (size_t)o + (size_t)STRIDE * A2_HANDLING_COUNT <= size &&
             memcmp(image + o, "RACER_1_ANIM", 13) == 0)
             off = o;
     }
-    if (off < 0 || (size_t)off + (size_t)STRIDE * A2_HANDLING_COUNT > size) {
+    if (off < 0 || (size_t)off + (size_t)stride * (size_t)count > size) {
         fprintf(stderr, "handling: table not in a mapped section\n");
         free(image);
         return -1;
     }
 
-    for (int i = 0; i < A2_HANDLING_COUNT; i++) {
-        const uint8_t *p = image + off + (size_t)i * STRIDE;
+    for (int i = 0; i < count; i++) {
+        const uint8_t *p = image + off + (size_t)i * (size_t)stride;
         a2_handling *h = &t->v[i];
-        memcpy(h->name, p, NAME_LEN);
+        if (ar)
+            snprintf(h->name, sizeof h->name, "%s", AR_NAME[i]);
+        else
+            memcpy(h->name, p, NAME_LEN);
         h->name[NAME_LEN] = '\0';
         h->mass = fld(p, 2);
         h->length = fld(p, 3);
@@ -98,7 +128,9 @@ int a2_handling_load(a2_handling_table *t, const char *datadir)
         h->drive_front = fld(p, 38);
         /* Field 55 is an integer in a table of floats; read the four bytes as
          * one rather than through fld(). */
-        memcpy(&h->engine_sound, p + 14 + 4 * 55, 4);
+        memcpy(&h->engine_sound, p + name_len + 4 * 55, 4);
+        if (ar)
+            h->engine_sound += AR_SAMPLES;
         h->zero_to_100 = fld(p, 10);
         h->gravity = fld(p, 12);
         h->air_density = fld(p, 13);
@@ -129,10 +161,10 @@ int a2_handling_load(a2_handling_table *t, const char *datadir)
         h->final_drive_up = fld(p, 46);
         h->valid = h->mass > 1.0f && h->rpm_max > 1.0f && h->final_drive > 0.1f;
     }
-    t->count = A2_HANDLING_COUNT;
+    t->count = count;
 
     /* Sanity: the table should look like the one we reverse engineered. */
-    if (strcmp(t->v[0].name, "RACER_1_ANIM") != 0 || t->v[0].gravity < 9.0f ||
+    if ((!ar && strcmp(t->v[0].name, "RACER_1_ANIM") != 0) || t->v[0].gravity < 9.0f ||
         t->v[0].gravity > 10.5f) {
         fprintf(stderr, "handling: %s does not match the expected build; ignoring the table\n",
                 path);

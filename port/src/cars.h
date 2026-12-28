@@ -87,6 +87,8 @@ int a2_cars_load(a2_cars *c, const char *datadir);
 float a2_car_top_speed(const a2_car *car, int upgraded);
 /* Gear whose ceiling is the first above `speed` (0-based); the top gear if none. */
 int a2_car_gear_for_speed(const a2_car *car, float speed, int upgraded);
+/* Autobahn Raser names its cars after the models. */
+void a2_cars_use_ar(int on);
 /* The anim name for a slot, e.g. "RACER_1_ANIM" for slot 0. */
 const char *a2_car_anim_name(int slot);
 

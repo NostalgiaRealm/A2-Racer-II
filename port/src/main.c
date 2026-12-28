@@ -29,6 +29,7 @@
 #include "cops.h"
 #include "gfx.h"
 #include "handling.h"
+#include "ar.h"
 #include "audio.h"
 #include "drive.h"
 #include "smoke.h"
@@ -210,10 +211,11 @@ static int engine_contact(float pre_x, float pre_z, float pre_h, float half_wid,
  * leave it as the last preset left it.  Preset 3 also hides the car (object
  * +0x2c = 0, which the vehicle draw loop 0x440aa2 tests). */
 enum { CAM_KEEP, CAM_SMOOTH, CAM_RIGID };
-static const struct {
+typedef struct {
     float x, y, z;
     int target, smooth, hide_car;
-} cam_preset[11] = {
+} cam_view_t;
+static const cam_view_t cam_preset_a2[11] = {
     {0.0f, 25.0f, -100.0f, 1, CAM_SMOOTH, 0}, /* 0: key 4, far chase */
     {0.0f, 25.0f, -60.0f, 1, CAM_SMOOTH, 0},  /* 1: key 1, near chase */
     {0.0f, 38.0f, -55.0f, 1, CAM_SMOOTH, 0},  /* 2 */
@@ -226,6 +228,16 @@ static const struct {
     {-25.0f, 55.0f, -30.0f, 1, CAM_KEEP, 0},  /* 9: key 0 (tweak mode) */
     {0.0f, 45.0f, -55.0f, 1, CAM_SMOOTH, 0},  /* 10 */
 };
+/* Autobahn Raser's (0x47b8c0): keys 1 to 4 are views 0 to 3 */
+static const cam_view_t cam_preset_ar[11] = {
+    {0.0f, 25.0f, -30.0f, 1, CAM_SMOOTH, 0}, {0.0f, 25.0f, -50.0f, 1, CAM_SMOOTH, 0},
+    {0.0f, 38.0f, -55.0f, 1, CAM_SMOOTH, 0}, {0.0f, 15.5f, -1.0f, 0, CAM_RIGID, 1},
+    {25.0f, 15.0f, -50.0f, 0, CAM_RIGID, 0}, {30.0f, 45.0f, 60.0f, 1, CAM_KEEP, 0},
+    {-30.0f, 15.0f, 60.0f, 1, CAM_KEEP, 0},  {25.0f, 15.0f, -50.0f, 1, CAM_KEEP, 0},
+    {-20.0f, 9.0f, -30.0f, 1, CAM_KEEP, 0},  {-25.0f, 55.0f, -30.0f, 1, CAM_KEEP, 0},
+    {0.0f, 45.0f, -55.0f, 1, CAM_SMOOTH, 0},
+};
+static const cam_view_t *cam_preset = cam_preset_a2;
 
 /* Brake lights, after txt_reml.cpp.
  *
@@ -679,6 +691,14 @@ static a2_input read_input(int device, SDL_Joystick *joy, const Uint8 *k, int ke
                            int key_handbrake)
 {
     a2_input in = {0};
+#ifdef A2_WEB
+    /* Whatever the controls screen says, the keyboard, a controller and the
+     * touch screen all work: the page's axes count while one is in use. */
+    device = abs(joy_raw(joy, 0) - 32767) > 700 || abs(joy_raw(joy, 1) - 32767) > 700 ||
+                     SDL_JoystickGetButton(joy, 0) || SDL_JoystickGetButton(joy, 1)
+                 ? 3
+                 : 1;
+#endif
     if (device == 2) {
         /* Joypad.  set_device(2) binds the stick and buttons to the keys
          * (0x4245d2, set_joystick_keys 0x46ec80): stick left LEFT, right
@@ -1061,6 +1081,10 @@ int main(int argc, char **argv)
     fprintf(stderr, "GL %s / %s\n", (const char *)glGetString(GL_VERSION),
             (const char *)glGetString(GL_RENDERER));
     a2_sprites *hud = NULL;
+    /* Autobahn Raser, the German game on the engine this one grew from (ar.h) */
+    a2_ar *ar = a2_ar_open(datadir);
+    a2_cars_use_ar(ar != NULL);
+    cam_preset = ar ? cam_preset_ar : cam_preset_a2;
     load_screen_t lscr = {0, 0};
     /* Gm_ini.cpp (0x4220e6) reads Raser.ini [wait_hi] <etappe> (etappe 0
      * shows e06's Amsterdam map); in 16-bit mode the extension becomes .TGA.
@@ -1079,6 +1103,8 @@ int main(int argc, char **argv)
                 *sp = '\0';
             snprintf(wait_name, sizeof wait_name, "%s.tga", v);
         }
+        if (ar)
+            snprintf(wait_name, sizeof wait_name, "%s", a2_ar_wait(stem[strlen(stem) - 1] - '0'));
     }
     float load_pct[4];
     {
@@ -1106,7 +1132,7 @@ int main(int argc, char **argv)
      * the plane-list textures, the circuit flag and the menu name all come
      * from data rather than from guesses here. */
     /* Game.ini [OPTIONS] Nrlaps, default 2: the game's own default. */
-    int nr_laps = a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "Nrlaps", 2);
+    int nr_laps = a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "Nrlaps", ar ? 1 : 2);
     /* Game.ini [INPUT]: the bound keys as Windows VK codes (spel.dat 0x42393b) */
     int key_left = a2_ini_int(datadir, "Game.ini", "[INPUT]", "LEFT", 37);
     int key_right = a2_ini_int(datadir, "Game.ini", "[INPUT]", "RIGHT", 39);
@@ -1118,6 +1144,9 @@ int main(int argc, char **argv)
      * 4 Sidewinder Force Feedback.  The menu writes 1, 2 or 3. */
     int device = a2_ini_int(datadir, "Game.ini", "[INPUT]", "DEVICE", 1);
     SDL_Joystick *joy = NULL;
+#ifdef A2_WEB
+    device = 3;
+#endif
     if (device == 2 || device == 3) {
         if (SDL_InitSubSystem(SDL_INIT_JOYSTICK) == 0 && SDL_NumJoysticks() > 0)
             joy = SDL_JoystickOpen(0);
@@ -1207,7 +1236,7 @@ int main(int argc, char **argv)
      * fonts in the table at VA 0x486D08 (see font.h) and the big readouts with
      * the 3D mesh font, which is why the numbers are bevelled and the labels
      * are flat. */
-    uint8_t radar_road[3] = {255, 255, 255};
+    uint8_t radar_road[3] = {255, 255, 255}, hud_pal[768] = {0};
     radar_map radar;
     memset(&radar, 0, sizeof radar);
     a2_font *fnt_label = NULL, *fnt_time = NULL, *fnt_speed = NULL, *fnt_value = NULL,
@@ -1219,7 +1248,7 @@ int main(int argc, char **argv)
          * renders in true colour, so that is the one whose colours the HUD art
          * was authored against; the 8-bit per-track palette is the fallback. */
         char palname[32];
-        snprintf(palname, sizeof palname, "e02_pl16.pcx");
+        snprintf(palname, sizeof palname, "%s", ar ? "hi_ber.pcx" : "e02_pl16.pcx");
         long pi = a2_archive_find(&rcs, palname);
         if (pi < 0) {
             snprintf(palname, sizeof palname, "%s_pal.pcx", prefix);
@@ -1235,6 +1264,7 @@ int main(int argc, char **argv)
             uint8_t pal[768];
             if (pd && a2_pcx_palette(pal, pd, psz) == 0) {
                 hud = a2_sprites_load(datadir, pal);
+                memcpy(hud_pal, pal, sizeof hud_pal);
                 memcpy(radar_road, pal + 13 * 3, 3); /* the radar's road, colour 0xd */
                 fprintf(stderr, "hud: palette %s\n", palname);
                 /* The HUD's four faces, and their glyph sets say exactly what
@@ -1250,6 +1280,7 @@ int main(int argc, char **argv)
                  * entries 10, 11, 0 and 12 of the hires half of the font table
                  * at VA 0x486D08 (font.h); the lores halves are lo_fnt1..4,
                  * and loading those is what a 320x240 original would do. */
+                if (!ar) { /* its fonts are in ar.c */
                 fnt_label = a2_font_load(&rcs, "olfnt01.fnt", pal);
                 if (!fnt_label)
                     fnt_label = a2_font_load(&rcs, "lo_fnt1.fnt", pal);
@@ -1280,6 +1311,7 @@ int main(int argc, char **argv)
                 a2_font_set_spacing(fnt_fin_title, -14);
                 fnt_fin_value = a2_font_load(&rcs, "olfnt09.fnt", pal);
                 a2_font_set_spacing(fnt_fin_value, -2);
+                }
             }
         }
     }
@@ -1287,9 +1319,11 @@ int main(int argc, char **argv)
     a2_font3d *font = a2_font3d_load(scene, &rcs);
     /* The accelerated game picks back<rand() % 7 + 1>.pcx per race (0x42357c). */
     if (sky_back < 0)
-        sky_back = (int)(time(NULL) % 7) + 1;
+        sky_back = ar ? (int)(time(NULL) % 10) : (int)(time(NULL) % 7) + 1;
+    if (ar && sky_back == 0)
+        sky_back = 11; /* back.pcx */
     a2_sky *sky = a2_sky_load(&rcs, sky_back);
-    a2_lang *lang = a2_lang_load(datadir, -1);
+    a2_lang *lang = ar ? NULL : a2_lang_load(datadir, -1);
     LOAD_STEP(load_pct[2]);
 
     /* Checkpoints are the .pmp trigger slot value 45.  Across all 7 tracks
@@ -1480,6 +1514,8 @@ int main(int argc, char **argv)
             case 8: v = 120; break;
             default: continue;
             }
+            if (ar) /* 0x419690..0x4196f0: 60, 80, 120, and 8 lifts the limit */
+                v = tg[k] == 4 ? 60 : tg[k] == 5 ? 80 : tg[k] == 6 ? 120 : 0xffff;
             limit_sign[limit_count].chunk = (int)i;
             limit_sign[limit_count].limit = v;
             limit_count++;
@@ -1525,7 +1561,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "race: circuit stage, scored by laps\n");
 
     a2_cars cars;
-    int have_cars = a2_cars_load(&cars, datadir) == 0;
+    int have_cars = ar ? 1 : a2_cars_load(&cars, datadir) == 0;
+    if (ar)
+        a2_ar_cars(ar, &cars);
     /* Game.ini [PLAYER] car, the player's car type 0..6 ([0x4d9e2c], read at
      * 0x42290c; "Illegal car!" outside that), and copland ([0x4d9e0c],
      * 0x422944), which menu.dat sets when the player is named COPLAND.  With
@@ -1613,7 +1651,7 @@ int main(int argc, char **argv)
      * at one bonus (0x42439a sets timer 11 to it). */
     float cp_bonus = 0.0f, time_left = 0.0f;
     int timed = 0;
-    if (have_cars && !no_clock && !circuit && ti_idx >= 0 && ti_idx < 7) {
+    if (have_cars && !ar && !no_clock && !circuit && ti_idx >= 0 && ti_idx < 7) {
         static const int cp_dist[7] = { 0, 142, 0, 110, 0, 142, 0 };
         float top = a2_car_top_speed(&cars.cars[car_slot], up_gearbox ? 1 : 0);
         if (up_motor)
@@ -1638,15 +1676,15 @@ int main(int argc, char **argv)
                                         copland ? "MPOLIZEI_ANIM" : a2_car_anim_name(car_slot));
     /* car_whl.cpp: the racing meshes have no wheels; four WIEL_ANIM hang on the
      * car (0x4136c0, called for the player at 0x42572b) */
-    int wheel_model = a2_scene_load_model(scene, &rcs, anims, "WIEL_ANIM");
-    if (wheel_model < 0)
+    int wheel_model = ar ? -1 : a2_scene_load_model(scene, &rcs, anims, "WIEL_ANIM");
+    if (wheel_model < 0 && !ar)
         fprintf(stderr, "wheels: WIEL_ANIM could not be loaded\n");
     a2_wheels wheels;
     a2_wheels_init(&wheels);
     /* Game.ini object_lights (shipped 1) with the port's 640x480-class
      * output: the brake lights are light objects, not a texture stamp */
     int brake_light_model = -1;
-    if (a2_ini_int(datadir, "Game.ini", "[GFX OPTIONS]", "object_lights", 1)) {
+    if (!ar && a2_ini_int(datadir, "Game.ini", "[GFX OPTIONS]", "object_lights", 1)) {
         brake_light_model = a2_scene_load_mesh_named(scene, &rcs, "s_licht.d3d", "s_licht_glow");
         if (brake_light_model >= 0)
             a2_scene_set_glow_texture(scene, &rcs, brake_light_model, "s_sfx.tga");
@@ -1684,6 +1722,8 @@ int main(int argc, char **argv)
         rc.demo = demo_mode;
         rc.start_chunk = start_chunk;
         rc.player_position = save.position;
+        rc.old_ai = ar != NULL;
+        rc.visible = a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "visiblechunks", 30);
         racers = a2_racers_create(scene, &rcs, anims, &cars, aiw, &rc);
     }
     if (have_cars)
@@ -1710,6 +1750,8 @@ int main(int argc, char **argv)
         cc.difficulty = difficulty;
         cc.circuit = circuit;
         cc.demo = demo_mode;
+        cc.old_ai = ar != NULL;
+        cc.visible = a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "visiblechunks", 30);
         cops = a2_cops_create(scene, &rcs, anims, &track, aiw, &cc);
     }
     /* The scripted path objects: boats, trains, helicopter, aeroplane and
@@ -1807,6 +1849,15 @@ int main(int argc, char **argv)
         snd_motor = a2_audio_play(audio, 23, 1);
         snd_toeren = a2_audio_play(audio, up_motor ? 85 : 24, 1);
     }
+    if (ar) {
+        int up[5] = {up_motor, up_banden, up_turbo, up_abs, up_gearbox};
+        a2_ar_start(ar, scene, &rcs, anims, aiw, hud, hud_pal, audio, etappe_no, car_slot,
+                    difficulty, save.money, up,
+                    a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "benzineprijs", 1));
+    }
+    /* every vehicle on the road, as Autobahn Raser's drivers want them */
+    a2_ai_vehicle vehicles[96];
+    int vehicle_count = 0;
     /* Which collider last held the car, for the autopilot's give-up message. */
     int last_rail_hit = 0, last_obj_hit = 0;
     int was_hitting_car = 0;
@@ -1884,7 +1935,7 @@ int main(int argc, char **argv)
         while (waiting && running) {
             int blink = ((SDL_GetTicks() - t0) / 500) % 2 == 0;
             load_screen(&lscr, win, &rcs, wait_name, 1.0f, hud, fnt_label,
-                        blink ? "DRUK OP ENTER OM DE RACE TE STARTEN" : NULL);
+                        blink && !ar ? "DRUK OP ENTER OM DE RACE TE STARTEN" : NULL);
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
                 if (ev.type == SDL_QUIT)
@@ -1946,7 +1997,7 @@ int main(int argc, char **argv)
             } else if (ev.type == SDL_KEYUP && over_since &&
                        (ev.key.keysym.sym == SDLK_ESCAPE || ev.key.keysym.sym == SDLK_RETURN ||
                         ev.key.keysym.sym == SDLK_SPACE) &&
-                       SDL_GetTicks() - over_since >= (finished ? 1500u : 1000u)) {
+                       (ar ? a2_ar_over(ar) : SDL_GetTicks() - over_since >= (finished ? 1500u : 1000u))) {
                 /* The finish sequence (mode 3, tick 0x4155d0) waits 1500 ms,
                  * the game over (mode 6, 0x4162e0) 1000 ms, and then for
                  * Esc, Enter or Space (VK 0x1b, 0x0d, 0x20 through 0x466910)
@@ -2021,9 +2072,10 @@ int main(int argc, char **argv)
                  * TWEAK_MODE ([0x4d9b24], tested at 0x41455f) 5 -> 4, 7 -> 6,
                  * 8 -> 7, 9 -> 8, 0 -> 9; key 6 is not polled.  Key 3 is
                  * polled each frame below: held, it shows preset 5. */
-                case SDLK_1: cam_set = 1; break;
-                case SDLK_2: cam_set = 3; break;
-                case SDLK_4: cam_set = 0; break;
+                case SDLK_1: cam_set = ar ? 0 : 1; break;
+                case SDLK_2: cam_set = ar ? 1 : 3; break;
+                case SDLK_3: if (ar) cam_set = 2; break; /* A2 Racer II: held, below */
+                case SDLK_4: cam_set = ar ? 3 : 0; break;
                 case SDLK_5: if (tweak_mode) cam_set = 4; break;
                 case SDLK_7: if (tweak_mode) cam_set = 6; break;
                 case SDLK_8: if (tweak_mode) cam_set = 7; break;
@@ -2100,7 +2152,8 @@ int main(int argc, char **argv)
             while (cd_next < 4 && cd_time >= CD_FLY + (float)(cd_next + 1)) {
                 cd_launch[cd_next] = CD_FLY + (float)(cd_next + 1);
                 if (audio)
-                    a2_audio_play(audio, cd_next < 3 ? 42 : 43, 0); /* getset / go */
+                    a2_audio_play(audio, ar ? A2_AR_SAMPLE + 10 + cd_next /* 3, 2, 1, los */
+                                            : cd_next < 3 ? 42 : 43, 0); /* getset / go */
                 cd_next++;
             }
         }
@@ -2324,7 +2377,9 @@ int main(int argc, char **argv)
             }
             const float TURBO_SECONDS = 12.0f;
             int turbo_on = turbo_held && turbo_left > 0.0f && throttle > 0.0f;
-            if (turbo_on) {
+            if (ar)
+                turbo_on = ar->old.turbo_on;
+            else if (turbo_on) {
                 turbo_left -= dt / TURBO_SECONDS;
                 if (turbo_left < 0.0f)
                     turbo_left = 0.0f;
@@ -2382,7 +2437,7 @@ int main(int argc, char **argv)
                 steer = 0.0f;
                 turbo_on = 0;
             }
-            int pulled = !arrested && race_time < pulled_until;
+            int pulled = !ar && !arrested && race_time < pulled_until;
             if (pulled) {
                 int pc = a2_scene_nearest_chunk(scene, car.x, car.z);
                 int pl = a2_scene_nearest_lane(scene, pc, car.x, car.z);
@@ -2411,6 +2466,9 @@ int main(int argc, char **argv)
                  * camera-right vector, which is the model's negative lateral
                  * axis (see set_projection), hence the sign. */
                 drv.steer = -steer * 100.0f;
+            } else if (ar) {
+                if (!in.analog)
+                    a2_old_keys(&ar->old, in.keys, dt);
             } else if (in.analog) {
                 /* 0x426e00, stuur_model 0: the wheel writes the model's
                  * inputs directly, no ramps */
@@ -2457,6 +2515,21 @@ int main(int argc, char **argv)
              * after the move keep the push-out, the damage and the sound,
              * and apply an impulse only for a contact no step saw. */
             denv.no_integrate = 1;
+            if (ar) {
+                if (in.analog || autopilot || drive_test)
+                    a2_old_analog(&ar->old, drive_test || autopilot ? drv.steer / 100.0f : in.steer / 100.0f,
+                                  drive_test || autopilot
+                                      ? (drv.throttle - (float)drv.brake) / 100.0f
+                                      : (in.throttle - (float)in.brake) / 100.0f);
+                /* another carriageway or lane counts for the others */
+                a2_ar_update(ar, &drv, dground.chunk, &damage, vehicles, vehicle_count, dt);
+                if (!ar->autopilot)
+                    a2_old_step(&ar->old, &drv, turbo_held, drive_height, &dground, dt);
+                else
+                    a2_old_step(&ar->old, &drv, 0, drive_height, &dground, 0.0f);
+                turbo_left = ar->old.turbo / 100.0f;
+                pre_h = drv.heading;
+            } else
             a2_drive_step(&drv, &denv, dt);
             denv.no_integrate = 0;
             toi.kind = TOI_NONE;
@@ -2722,11 +2795,13 @@ int main(int argc, char **argv)
              * 0x426ae8).  Re-stamped only when the state changes, as the
              * original does. */
             {
-                int lit = (drv.v_fwd > 0.0f && brake > 0.0f) ||
+                int lit = ar && ar->autopilot ? drv.v_fwd > 0.5f : (drv.v_fwd > 0.0f && brake > 0.0f) ||
                           (drv.v_fwd < 0.0f && throttle > 0.0f);
                 if (lit != brake_lit) {
                     brake_lit = lit;
-                    if (brake_light_model < 0) /* the stamp is the other path */
+                    if (ar)
+                        a2_ar_stamp(ar, 1 + car_slot, car_slot * 2 + !lit);
+                    else if (brake_light_model < 0) /* the stamp is the other path */
                         stamp_brake_light(scene, hud, car_slot, lit);
                 }
             }
@@ -2745,9 +2820,15 @@ int main(int argc, char **argv)
                 Uint32 now = SDL_GetTicks();
                 if (on && now - pol_light_at >= 200) {
                     pol_light_at = now;
+                    if (ar)
+                        a2_ar_stamp(ar, 17, pol_light_frame);
+                    else
                     stamp_sprite(scene, hud, pol_light_frame ? 324 : 325, "CARS01.PCX", 99, 62);
                     pol_light_frame = !pol_light_frame;
                 } else if (!on && pol_light_was_on) {
+                    if (ar)
+                        a2_ar_stamp(ar, 17, 2);
+                    else
                     stamp_sprite(scene, hud, 325, "CARS01.PCX", 99, 62);
                 }
                 pol_light_was_on = on;
@@ -2760,8 +2841,8 @@ int main(int argc, char **argv)
                 f1 = f1 < 11000 ? 11000 : f1 > 24000 ? 24000 : f1;
                 v1 = v1 > -100 ? -100 : v1 < -2000 ? -2000 : v1;
                 a2_audio_set(audio, snd_motor, f1, v1 - S - 200, 0);
-                int f2 = 10000 + 3 * rpm, v2 = rpm / 2 - 2000;
-                f2 = f2 > 40000 ? 40000 : f2;
+                int f2 = ar ? 5000 + 2 * rpm : 10000 + 3 * rpm, v2 = rpm / 2 - 2000;
+                f2 = !ar && f2 > 40000 ? 40000 : f2;
                 v2 = v2 > -100 ? -100 : v2 < -2000 ? -2000 : v2;
                 a2_audio_set(audio, snd_toeren, f2, v2 - S - 200, 0);
                 /* 0x4259a0: the tyre-slip loop, sample 39 sliploop.wav, while
@@ -2830,6 +2911,8 @@ int main(int argc, char **argv)
                 }
                 progress_chunk = ch;
                 player_progress += (float)step;
+                if (ar && step)
+                    a2_ar_chunk(ar);
             }
             /* 0x409051: the position is counted every frame until the
              * finish, not only when the HUD draws it: the HUD is skipped
@@ -3066,7 +3149,14 @@ int main(int argc, char **argv)
              * to all of a per-impact maximum of 12 on HARD or 6 on EASY. */
             {
                 float mag = hit_mag;
-                if (mag >= 18000.0f) {
+                if (ar) { /* 0x418610 */
+                    if (mag >= 1000.0f && !invincible && ar->mode == AR_RACE) {
+                        int part = (int)(fminf(mag, 70000.0f) / 700.0f);
+                        damage += (int)((difficulty ? 20 : 10) * 0.01f * (float)part);
+                        if (damage > 100)
+                            damage = 100;
+                    }
+                } else if (mag >= 18000.0f) {
                     if (mag > 35000.0f)
                         mag = 35000.0f;
                     int a = (int)(mag / 350.0f); /* 51..100 */
@@ -3102,6 +3192,10 @@ int main(int argc, char **argv)
                         snd_scrape = a2_audio_play(audio, 82, 0);
                 } else {
                     int base = col_mag < 18000.0f ? 25 : col_mag < 25000.0f ? 27 : 29;
+                    if (ar) { /* by the speed */
+                        float kmh = fabsf(car.speed) * 3.6f;
+                        base = kmh < 100.0f ? 25 : kmh < 150.0f ? 27 : 29;
+                    }
                     a2_audio_play(audio, base + (int)(snd_rand() & 1u), 0);
                 }
                 snd_last_col = race_time;
@@ -3181,7 +3275,12 @@ int main(int argc, char **argv)
             if (ch != prev_ch)
                 a2_paths_on_chunk(paths, ch, lap - 1 < nr_laps ? lap - 1 : nr_laps);
             /* the traffic-sign triggers of every chunk crossed forwards */
-            if (texture_copy && prev_ch >= 0 && ch > prev_ch && ch - prev_ch < 16)
+            if (texture_copy && ar && prev_ch >= 0 && ch > prev_ch && ch - prev_ch < 16)
+                for (int c = prev_ch + 1; c <= ch; c++) {
+                    a2_ar_trigger_sign(ar, (int)track.pmp.chunks[c].trigger0);
+                    a2_ar_trigger_sign(ar, (int)track.pmp.chunks[c].trigger1);
+                }
+            else if (texture_copy && prev_ch >= 0 && ch > prev_ch && ch - prev_ch < 16)
                 for (int c = prev_ch + 1; c <= ch; c++) {
                     stamp_traffic_sign(scene, hud, etappe_no, (int)track.pmp.chunks[c].trigger0, !circuit);
                     stamp_traffic_sign(scene, hud, etappe_no, (int)track.pmp.chunks[c].trigger1, !circuit);
@@ -3196,8 +3295,11 @@ int main(int argc, char **argv)
                             flash_pending_chunk);
                     flash_pending = -1.0f;
                 } else if (race_time - flash_pending >= 0.5f || ch > flash_pending_chunk + 2) {
-                    flash_at = race_time;
-                    if (audio)
+                    if (ar)
+                        a2_ar_camera_fine(ar);
+                    else
+                        flash_at = race_time;
+                    if (audio && !ar)
                         a2_audio_play(audio, 11, 0); /* flits.wav, 0x42a30f */
                     flash_pending = -1.0f;
                 }
@@ -3261,7 +3363,9 @@ int main(int argc, char **argv)
                     at_pump = wp >= 0 && (uint32_t)wp < track.waypoint_count &&
                               track.waypoints[wp].flag == 2;
                 }
-                if (at_pump) {
+                if (at_pump && ar) {
+                    a2_ar_pump(ar, &drv);
+                } else if (at_pump) {
                     int repaired = damage;
                     if (up_turbo)
                         turbo_left = 1.0f; /* set_turbo_tank(100) */
@@ -3295,11 +3399,18 @@ int main(int argc, char **argv)
                     save.race_record = track_ms;
                 save.position = PLAYER_POSITION() - 1;
                 int prize = a2_save_prize(save.position, save.etappe, difficulty);
+                if (ar) {
+                    static const int AR_PRIZE[4] = {45000, 35000, 20000, 15000};
+                    prize = AR_PRIZE[save.position < 0 ? 0 : save.position > 3 ? 3 : save.position];
+                    a2_ar_finish(ar, &drv, ch, save.position + 1, track_ms, prize);
+                    save.money = ar->new_money;
+                } else {
                 fin_budget = save.money;
                 fin_prize = prize;
                 save.money += prize + radar_knocked * 2000;
                 if (save.money > 999999)
                     save.money = 999999;
+                }
                 fprintf(stderr, "result: position %d, %d ms, prize %d, money %d\n",
                         save.position, track_ms, prize, save.money);
             }
@@ -3515,7 +3626,7 @@ int main(int argc, char **argv)
              * chunk record +0x24 via the 0x4e5d2c map), 40 units up
              * (0x4474f0), and is made active (change_active_camera(5)). It
              * stays until the race ends. */
-            if (fin_chunk >= 0) {
+            if (fin_chunk >= 0 && !ar) {
                 float cp[3];
                 if (a2_scene_chunk_point(scene, fin_chunk, cp)) {
                     float dx = car.x - cp[0], dy = (car.y + 20.0f) - (cp[1] + 40.0f),
@@ -3528,6 +3639,14 @@ int main(int argc, char **argv)
                 }
             }
 
+            if (ar && ar->cam_on) {
+                float dx = ar->look[0] - ar->cam[0], dy = ar->look[1] - ar->cam[1],
+                      dz = ar->look[2] - ar->cam[2];
+                memcpy(cam.pos, ar->cam, sizeof ar->cam);
+                cam.yaw = atan2f(dx, -dz) * 180.0f / (float)M_PI;
+                cam.pitch = atan2f(dy, sqrtf(dx * dx + dz * dz)) * 180.0f / (float)M_PI;
+                cam_fresh = 1;
+            }
             char title[160];
             snprintf(title, sizeof title, "A2 Racer II - drive - %3.0f km/h - gear %d - chunk %d",
                      car.speed * 3.6f, car.gear + 1, ch);
@@ -3598,6 +3717,39 @@ int main(int argc, char **argv)
             /* the game mode 0x4d9a7c: 8 the police sequence, 6 game over,
              * 3 the finish */
             aip.mode = arrested ? 6 : finished ? 3 : race_time < pulled_until ? 8 : 0;
+            if (ar) {
+                aip.mode = ar->mode;
+                vehicle_count = 0;
+                a2_ai_vehicle me = a2_old_vehicle(scene, aiw, car.x, car.y, car.z, drv.v_fwd, &aip.side);
+                aip.lane = me.lane;
+                vehicles[vehicle_count++] = me;
+#define SEE(px, py, pz, pv)                                                                        \
+    do {                                                                                           \
+        if (vehicle_count < 96)                                                                    \
+            vehicles[vehicle_count++] = a2_old_vehicle(scene, aiw, px, py, pz, pv, NULL);          \
+    } while (0)
+                for (int i = 0; i < a2_racers_count(racers); i++) {
+                    a2_drive *o = a2_racer_drive(racers, i);
+                    if (o)
+                        SEE(o->x, o->y, o->z, o->v_fwd);
+                }
+                for (int i = 0; i < a2_cops_count(cops); i++) {
+                    a2_drive *o = a2_cop_drive(cops, i);
+                    if (o)
+                        SEE(o->x, o->y, o->z, o->v_fwd);
+                }
+                for (int i = 0; traffic && i < a2_traffic_count(traffic); i++) {
+                    float tp[3];
+                    int tc;
+                    if (a2_traffic_car_pos(traffic, i, tp, &tc))
+                        SEE(tp[0], tp[1], tp[2], a2_traffic_car_speed(traffic, i));
+                }
+                if (ar->adac_on)
+                    SEE(ar->adac.d.x, ar->adac.d.y, ar->adac.d.z, ar->adac.d.v_fwd);
+#undef SEE
+                aip.vehicles = vehicles;
+                aip.vehicle_count = vehicle_count;
+            }
             a2_aiw_occ_clear(aiw);
             if (drive_mode)
                 a2_aiw_occ_add(aiw, aip.wp, A2_AI_ID_PLAYER, car.x, car.z, drv.v_fwd);
@@ -3620,7 +3772,10 @@ int main(int argc, char **argv)
             a2_racers_set_player(racers, &aip);
         if (cops && drive_mode && !finished && !arrested) {
             float slow = 1.0f;
-            if (a2_cops_update(cops, &aip, racers, drive_test ? 1.0f / 30.0f : dt)) {
+            int kind = a2_cops_update(cops, &aip, racers, drive_test ? 1.0f / 30.0f : dt);
+            if (kind && ar) {
+                a2_ar_police_fine(ar, kind - 1, &drv);
+            } else if (kind) {
                 car.speed *= slow;
                 int n = a2_cops_times_caught(cops);
                 /* Three strikes ends it, but this is not `finished`: that flag
@@ -3981,6 +4136,8 @@ int main(int argc, char **argv)
             cam.pitch = -5.0f;
         }
         apply_view(&cam);
+        if (ar)
+            a2_ar_fog(0, 0, 0, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         /* The backdrop goes down first and writes no depth, so the scene draws
          * straight over it: the original blits it the same way. */
@@ -4045,8 +4202,10 @@ int main(int argc, char **argv)
             float sky_heading = drive_mode ? drv.heading : -cam.yaw * (4096.0f / 360.0f);
             int sky_ch = drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z) : start_chunk;
             a2_sky_draw(sky, cam.yaw, sky_heading,
-                        a2_sky_horizon((int)track.pmp.chunk_count, start_chunk, sky_ch), win_w, win_h);
+                        a2_sky_horizon((int)track.pmp.chunk_count, ar ? finish_chunk : start_chunk, sky_ch), win_w, win_h);
         }
+        if (ar)
+            a2_ar_fog((int)track.pmp.chunk_count, finish_chunk, drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z) : start_chunk, race_time);
         /* Drives the traffic lights and roadworks arrows. */
         /* Animation time has to come off the same fixed step as the physics in
          * a headless run, or the animated props, the traffic lights among
@@ -4056,7 +4215,8 @@ int main(int argc, char **argv)
          * string came in 47 s apart with 9 fewer traffic lane changes. */
         a2_scene_set_anim_time(scene, (drive_test || autopilot) ? frames / 30.0f
                                                                 : SDL_GetTicks() / 1000.0f);
-        int near_chunk = drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z)
+        int near_chunk = ar && ar->mode == AR_END ? a2_scene_nearest_chunk(scene, cam.pos[0], cam.pos[2])
+                         : drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z)
                                     : a2_scene_nearest_chunk(scene, cam.pos[0], cam.pos[2]);
         a2_scene_draw(scene, near_chunk, radius, show_objects);
         if (show_rails)
@@ -4069,6 +4229,8 @@ int main(int argc, char **argv)
         if (cops)
             a2_cops_draw(cops, scene, near_chunk, radius);
         a2_paths_draw(paths, scene);
+        if (ar)
+            a2_ar_draw(ar, near_chunk, radius);
         /* The finish flag (gfx: 0x41ad40 builds, 0x41ac00 waves, 0x41aee0
          * draws; Game.ini [GFX OPTIONS] finish_flag).  1.5 s after the finish
          * (mode 3's tick, 0x41560f) a chequered flag (S_SFX's 8x6 patch at
@@ -4080,7 +4242,7 @@ int main(int argc, char **argv)
         float flag_t = finished && over_since ? (SDL_GetTicks() - over_since) / 1000.0f : -1.0f;
         if (drive_test && finished)
             flag_t = (float)over_frames / 30.0f; /* the clock stops at the line */
-        if (finish_flag_on && flag_t >= 1.5f) {
+        if (finish_flag_on && !ar && flag_t >= 1.5f) {
             if (!flag_tex)
                 flag_tex = a2_scene_texture(scene, &rcs, "s_sfx.pcx");
             float ph0 = fmodf(flag_t - 1.5f, 2.0f) / 2.0f * 4096.0f;
@@ -4127,7 +4289,7 @@ int main(int argc, char **argv)
             if (t < 0.0f || t >= (k < 3 ? 1.0f : 1.2f))
                 continue;
             static const char *const cd_text[4] = {"3", "2", "1", "GO!"};
-            const char *txt = cd_text[k];
+            const char *txt = ar && k == 3 ? "LOS" : cd_text[k];
             int n = (int)strlen(txt);
             float rx = cd_fz, rz = -cd_fx; /* across the road */
             float sx = cd_px + cd_fx * 400.0f, sz = cd_pz + cd_fz * 400.0f, sy = cd_py + 30.0f;
@@ -4169,12 +4331,14 @@ int main(int argc, char **argv)
                 glPopMatrix();
             }
         }
+        if (ar)
+            a2_ar_fog(0, 0, 0, 0.0f);
         a2_smoke_draw(smoke);
         if (drive_mode) {
             /* Car meshes are authored nose-toward +Z, and the model rotation
              * takes the opposite sign from the view matrix, so heading `yaw`
              * becomes a rotation of 180 - yaw. */
-            if (!cam_preset[cam_view].hide_car || cam_target < 3) {
+            if (!cam_preset[cam_view].hide_car || cam_target < 3 || (ar && ar->cam_on)) {
                 a2_scene_draw_shadow(scene, car_model, car.x, car.z, near_chunk, 180.0f - car.yaw);
                 /* the body, then its wheels in the body's frame (sub-objects) */
                 glPushMatrix();
@@ -4183,7 +4347,8 @@ int main(int argc, char **argv)
                 glRotatef(car.pitch_ang, 1.0f, 0.0f, 0.0f);
                 glRotatef(car.roll, 0.0f, 0.0f, 1.0f);
                 a2_scene_draw_model_rpy(scene, car_model, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-                a2_wheels_draw(&wheels, scene, wheel_model, wheel_type);
+                if (wheel_model >= 0)
+                    a2_wheels_draw(&wheels, scene, wheel_model, wheel_type);
                 if (brake_lit == 1 && brake_light_model >= 0)
                     draw_brake_lights(scene, brake_light_model, car_slot);
                 glPopMatrix();
@@ -4197,7 +4362,18 @@ int main(int argc, char **argv)
              * the game's own HUD, so it stays unused. */
             a2_sprites_begin(win_w, win_h);
 
-            if (font || fnt_label) {
+            if (ar) {
+                a2_ar_hud(ar, win_w, win_h, &drv, damage, race_time, PLAYER_POSITION(),
+                          a2_racers_count(racers) + 1, halt);
+                if (!ar->hud_off) {
+                    if (radar.scene != scene)
+                        radar_build(&radar, scene, radar_road);
+                    float k = win_h / 480.0f;
+                    hud_radar(&radar, scene, hud, racers, cops,
+                              a2_scene_nearest_chunk(scene, car.x, car.z), 30.0f * k,
+                              win_h - 119.0f * k, 0.7f * k, cam.yaw);
+                }
+            } else if (font || fnt_label) {
                 /* The layout follows the original's (data/captures/hud.png), and every number
                  * below is a measurement off it divided by that capture's 1.21
                  * scale, so they are the HUD art's own pixels:
@@ -4767,10 +4943,13 @@ int main(int argc, char **argv)
             a2_save_rank_racers(rr, nr, save.position);
         }
         save.damage = damage;
+        if (ar && !fin)
+            save.money = ar->money;
         a2_save_write(datadir, &save, fin, track_ms, rr, nr);
         fprintf(stderr, "Game.ini: %s\n", fin ? "results saved" : "finished=0");
     }
 
+    a2_ar_close(ar);
     a2_font_free(fnt_value);
     a2_font_free(fnt_time);
     a2_font_free(fnt_speed);

@@ -56,8 +56,8 @@ static int upload(a2_sprites *s, int index, const uint8_t palette[768])
     s->entries[index].tex = a2_gfx_texture_from_image_nearest(&im, 1);
     s->entries[index].w = w;
     s->entries[index].h = h;
-    s->entries[index].ax = d[4] | (d[5] << 8);
-    s->entries[index].ay = d[6] | (d[7] << 8);
+    s->entries[index].ax = (int16_t)(d[4] | (d[5] << 8));
+    s->entries[index].ay = (int16_t)(d[6] | (d[7] << 8));
     free(rgba);
     return 1;
 }

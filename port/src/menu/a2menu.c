@@ -15,6 +15,7 @@
  * captures of the original (tools/menutools.py diff).
  */
 #include "menu.h"
+#include "../trackinfo.h"
 #include "msmacker.h"
 
 #include "../a2_io.h"
@@ -323,6 +324,13 @@ int main(int argc, char **argv)
     snprintf(slash ? slash + 1 : race_default,
              sizeof race_default - (size_t)(slash ? slash + 1 - race_default : 0), "a2view");
     m.race_cmd = race_default;
+#ifdef A2_WEB
+    if (argc > 2 && strcmp(argv[2], "--view") == 0) { /* tests: straight into a race */
+        argv[2] = argv[1];
+        a2_ini_write(argv[1], "Game.ini", "[PLAYER]", "damage", "0");
+        return a2view_main(argc - 1, argv + 1);
+    }
+#endif
     for (int i = 2; i < argc; i++) {
         if (strcmp(argv[i], "--shot") == 0 && i + 2 < argc) {
             shot_screen = argv[++i];

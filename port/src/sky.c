@@ -28,7 +28,7 @@ a2_sky *a2_sky_load(const a2_archive *rcs, int back)
 {
     char name[16] = "SCRL_HI.pcx";
     if (back >= 1 && back <= 7)
-        snprintf(name, sizeof name, "back%d.pcx", back);
+        snprintf(name, sizeof name, back == 11 ? "back.pcx" : "back%d.pcx", back);
     long idx = a2_archive_find(rcs, name);
     if (idx < 0)
         return NULL;
@@ -44,7 +44,7 @@ a2_sky *a2_sky_load(const a2_archive *rcs, int back)
         a2_image_free(&im);
         return NULL;
     }
-    s->still = back >= 1 && back <= 7;
+    s->still = back >= 1 && back <= 11;
     /* LIKELY for the panorama, a PCX like the rest. back<N> is not darkened:
      * the race setup switches the gamma off around its load (0x468220(0) at
      * 0x423567, back on at 0x423597; discoveries.md "Game.ini gamma squares

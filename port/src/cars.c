@@ -88,8 +88,15 @@ int a2_car_gear_for_speed(const a2_car *car, float speed, int upgraded)
     return top;
 }
 
+static int ar_names;
+void a2_cars_use_ar(int on) { ar_names = on; }
+
 const char *a2_car_anim_name(int slot)
 {
+    static const char *const ar[7] = {"TRABBI_ANIM", "ASTRA_ANIM", "KEVER_ANIM", "BMW_ANIM",
+                                      "PORSCHE_ANIM", "CLK_ANIM", "R_DIABLO_ANIM"};
+    if (ar_names)
+        return ar[slot >= 0 && slot < 7 ? slot : 0];
     static const char *const names[7] = {"RACER_1_ANIM", "RACER_2_ANIM", "RACER_3_ANIM",
                                          "RACER_4_ANIM", "RACER_5_ANIM", "RACER_6_ANIM",
                                          "RACER_7_ANIM"};

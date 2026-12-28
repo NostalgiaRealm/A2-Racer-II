@@ -36,6 +36,9 @@ if(SDL2_FOUND AND OPENGL_FOUND)
     src/main.c
     src/audio.c
     src/drive.c
+    src/drive_old.c
+    src/ai_old.c
+    src/ar.c
     src/smoke.c
     src/skid.c
     src/paths.c

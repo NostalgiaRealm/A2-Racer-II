@@ -3,6 +3,7 @@
  * HandleAIObject (0x408a50).  See racers.h and docs/research/discoveries.md, "The
  * new AI model, traced". */
 #include "racers.h"
+#include "ai_old.h"
 #include "wheels.h"
 
 #include <GL/gl.h>
@@ -52,6 +53,8 @@ typedef struct {
     int finished;
     float finish_time;
     int finish_pos;
+    a2_old_ai old; /* Autobahn Raser's driver */
+    int armed;
 } racer;
 
 struct a2_racers {
@@ -131,7 +134,7 @@ static void on_trigger(a2_racers *r, racer *c, int t, float race_time)
 a2_racers *a2_racers_create(a2_scene *scene, const a2_archive *rcs, const a2_anims *anims,
                             const a2_cars *cars, const a2_aiw *w, const a2_racers_config *cfg)
 {
-    if (!w || !cfg || cfg->count <= 0 || !cfg->player_car)
+    if (!w || !cfg || cfg->count <= 0 || (!cfg->player_car && !cfg->old_ai))
         return NULL;
     a2_racers *r = calloc(1, sizeof(*r));
     if (!r)
@@ -143,7 +146,7 @@ a2_racers *a2_racers_create(a2_scene *scene, const a2_archive *rcs, const a2_ani
     }
     r->w = w;
     r->scene = scene;
-    r->wheel_model = a2_scene_load_model(scene, rcs, anims, "WIEL_ANIM");
+    r->wheel_model = cfg->old_ai ? -1 : a2_scene_load_model(scene, rcs, anims, "WIEL_ANIM");
     r->cfg = *cfg;
     r->rng = 1;
     /* The AI drives the player's car (0x40eb5b): CARS.DAT is indexed by the
@@ -243,6 +246,13 @@ a2_racers *a2_racers_create(a2_scene *scene, const a2_archive *rcs, const a2_ani
         memcpy(c->near, pos, sizeof pos);
         memcpy(c->far, pos, sizeof pos);
         c->alive = 1;
+        if (cfg->old_ai) { /* 0x47f878's order of the cars, 0x41b410 */
+            static const uint8_t BEH[7] = {7, 9, 8, 10, 11, 12, 13};
+            if (!a2_old_ai_place(&c->old, scene, w, chunk, lanes - 1 < 4 ? lanes - 1 : 4, 1,
+                                 BEH[slot], cfg->difficulty == 0))
+                continue;
+            c->c.d = c->old.d;
+        }
         placed++;
     }
     r->count = placed;
@@ -517,10 +527,103 @@ static void track_chunk(a2_racers *r, racer *c, float dt)
         c->progress -= d;
 }
 
+/* Autobahn Raser (0x40a390, 0x40a640, 0x407a60) */
+static void old_update(a2_racers *r, float dt, float race_time)
+{
+    const a2_ai_player *p = &r->player;
+    int n = a2_aiw_chunk_count(r->w);
+    for (int i = 0; i < r->count; i++) {
+        racer *c = &r->cars[i];
+        a2_old_ai *a = &c->old;
+        if (!c->alive)
+            continue;
+        const a2_old_beh *b = a2_old_behaviour(a->beh, a->easy);
+        int lead = c->progress - (int)p->progress_abs;
+        a->d = c->c.d;
+        if (!c->finished && lead < -(r->cfg.visible / 2)) {
+            /* left behind out of sight: it waits at the edge of the road that is
+             * there, and never falls further back */
+            int ch = ((p->chunk - r->cfg.visible / 2) % n + n) % n;
+            a2_old_ai k = *a;
+            if (a2_old_ai_place(&k, r->scene, r->w, ch, a->lane, 1, a->beh, a->easy)) {
+                k.d.v_fwd = a->d.v_fwd;
+                *a = k;
+                c->progress = (int)p->progress_abs - r->cfg.visible / 2;
+                c->chunk = ch;
+                lead = c->progress - (int)p->progress_abs;
+            }
+        }
+        if (!a2_old_ai_contact(a, r->scene, r->w, dt)) {
+            a2_lane_info L[8];
+            int lanes = a2_old_ai_lanes(a, r->scene, p->vehicles, p->vehicle_count, L);
+            /* 0x40a390: held back when more than six chunks ahead */
+            a->cap = lead >= 6 ? fmaxf(5.0f, b->preferred - (2.0f * lead - 10.0f)) : b->preferred;
+            if (c->finished) {
+                a->chosen = 0.0f;
+            } else if (lanes) {
+                a->chosen = b->preferred;
+                a2_old_ai_change(a, r->scene, L,
+                                 a2_ai_race_lane(L, lanes, a->lane, b->rear_gap, b->close));
+            }
+            a2_old_ai_drive(a, r->scene, r->w, dt);
+        }
+        c->c.d = a->d;
+        int was = c->chunk;
+        own_wp(r, c);
+        int now = c->chunk;
+        c->chunk = was;
+        track_chunk(r, c, dt);
+        if (now != was) {
+            for (int s = 0; s < 2; s++) {
+                int t = a2_aiw_trigger(r->w, now, s);
+                if (t == 15)
+                    c->armed = 1;
+                if (t == 14 && (c->armed || !r->cfg.circuit) && !c->finished) {
+                    c->finished = 1;
+                    c->finish_time = race_time;
+                    c->finish_pos = ++r->finishers;
+                    a->beh = 0;
+                }
+            }
+        }
+    }
+}
+
+static void rank(a2_racers *r)
+{
+    /* 0x408cb0: ranks, by progress; a tie goes to whichever is in front
+     * along the racer's own waypoint (0x408780) */
+    for (int i = 0; i < r->count; i++) {
+        racer *c = &r->cars[i];
+        int ahead = 0;
+        for (int j = 0; j < r->count; j++) {
+            const racer *o = &r->cars[j];
+            if (j == i || !o->alive)
+                continue;
+            if (o->progress > c->progress ||
+                (o->progress == c->progress &&
+                 !is_behind(r->w, c->wp, &c->c.d, c->c.d.x, c->c.d.z, o->c.d.x, o->c.d.z)))
+                ahead++;
+        }
+        float pp = r->player.progress_abs;
+        if (pp > (float)c->progress ||
+            ((int)pp == c->progress &&
+             !is_behind(r->w, c->wp, &c->c.d, c->c.d.x, c->c.d.z, r->player.x, r->player.z)))
+            ahead++;
+        c->rank = ahead;
+    }
+}
+
 void a2_racers_update(a2_racers *r, float dt, float race_time)
 {
     if (!r)
         return;
+    if (r->cfg.old_ai) {
+        if (dt > 0.0f)
+            old_update(r, dt, race_time);
+        rank(r);
+        return;
+    }
     r->env.player_skid = r->player.skid;
     r->env.player_stopped = r->player.stopped;
     for (int i = 0; i < r->count; i++)
@@ -568,27 +671,7 @@ void a2_racers_update(a2_racers *r, float dt, float race_time)
             fprintf(stderr, "\n");
         }
     }
-    /* 0x408cb0: ranks, by progress; a tie goes to whichever is in front
-     * along the racer's own waypoint (0x408780) */
-    for (int i = 0; i < r->count; i++) {
-        racer *c = &r->cars[i];
-        int ahead = 0;
-        for (int j = 0; j < r->count; j++) {
-            const racer *o = &r->cars[j];
-            if (j == i || !o->alive)
-                continue;
-            if (o->progress > c->progress ||
-                (o->progress == c->progress &&
-                 !is_behind(r->w, c->wp, &c->c.d, c->c.d.x, c->c.d.z, o->c.d.x, o->c.d.z)))
-                ahead++;
-        }
-        float pp = r->player.progress_abs;
-        if (pp > (float)c->progress ||
-            ((int)pp == c->progress &&
-             !is_behind(r->w, c->wp, &c->c.d, c->c.d.x, c->c.d.z, r->player.x, r->player.z)))
-            ahead++;
-        c->rank = ahead;
-    }
+    rank(r);
 }
 
 /* The rest */
@@ -615,7 +698,8 @@ void a2_racers_draw(const a2_racers *r, const a2_scene *scene, int near_chunk, i
         glRotatef(c->c.d.pitch * (360.0f / 4096.0f), 1.0f, 0.0f, 0.0f);
         glRotatef(c->c.d.roll * (360.0f / 4096.0f), 0.0f, 0.0f, 1.0f);
         a2_scene_draw_model(scene, c->model, 0.0f, 0.0f, 0.0f, 0.0f);
-        a2_wheels_draw(&c->wheels, scene, r->wheel_model, c->car);
+        if (r->wheel_model >= 0)
+            a2_wheels_draw(&c->wheels, scene, r->wheel_model, c->car);
         glPopMatrix();
     }
 }

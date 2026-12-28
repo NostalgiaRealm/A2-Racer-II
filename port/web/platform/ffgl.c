@@ -22,7 +22,7 @@ void a2_host_gl(void); /* makes the context */
 
 typedef struct { float p[4], uv[2]; uint8_t c[4]; } vert;
 typedef struct {
-    uint8_t tex2d, blend, depth, alpha, cull, scissor, offset, depth_mask;
+    uint8_t tex2d, blend, depth, alpha, cull, scissor, offset, depth_mask, fog;
     GLenum bs, bd, afunc, front, face;
     float aref, of, ou, color[4];
     GLuint tex;
@@ -36,7 +36,9 @@ static int top;
 /* What the context has, so that nothing is set twice */
 static state set;
 static GLuint used_prog, used_vao;
-static struct { GLuint p; GLint mvp, ref; float r; } prog[4]; /* textured | alpha test << 1 */
+static struct { GLuint p; GLint mvp, ref, fogc, fogr; float r; int fog; } prog[8]; /* textured | alpha test << 1 | haze << 2 */
+static float fog[5];
+static int fog_id;
 static GLuint dyn_vao, dyn_vbo;
 static int ready, draws, last_draws;
 
@@ -93,13 +95,15 @@ static void setup(void)
     a2_host_gl();
     GLuint vs = shader(GL_VERTEX_SHADER,
         "#version 300 es\nlayout(location=0) in vec4 p; layout(location=1) in vec2 t; layout(location=2) in vec4 c;\n"
-        "uniform mat4 m; out vec2 uv; out vec4 col; void main() { gl_Position = m * p; uv = t; col = c; }");
-    for (int i = 0; i < 4; i++) {
-        char src[512];
+        "uniform mat4 m; out vec2 uv; out vec4 col; out float d; void main() { gl_Position = m * p; uv = t; col = c; d = gl_Position.w; }");
+    for (int i = 0; i < 8; i++) {
+        char src[768];
         snprintf(src, sizeof src,
-                 "#version 300 es\nprecision mediump float; precision highp int; in highp vec2 uv; in vec4 col; out vec4 o;\n"
-                 "uniform sampler2D s; uniform float r; void main() { o = col%s;%s }",
-                 i & 1 ? " * texture(s, uv)" : "", i & 2 ? " if (o.a <= r) discard;" : "");
+                 "#version 300 es\nprecision mediump float; precision highp int; in highp vec2 uv; in vec4 col; in highp float d; out vec4 o;\n"
+                 "uniform sampler2D s; uniform float r; uniform vec3 fc; uniform highp vec2 fr;\n"
+                 "void main() { o = col%s;%s%s }",
+                 i & 1 ? " * texture(s, uv)" : "", i & 2 ? " if (o.a <= r) discard;" : "",
+                 i & 4 ? " o.rgb = mix(o.rgb, fc, clamp((d - fr.x) * fr.y, 0.0, 1.0));" : "");
         GLuint fs = shader(GL_FRAGMENT_SHADER, src);
         GLuint p = prog[i].p = glCreateProgram();
         glAttachShader(p, vs);
@@ -109,6 +113,8 @@ static void setup(void)
         prog[i].mvp = glGetUniformLocation(p, "m");
         prog[i].ref = glGetUniformLocation(p, "r");
         prog[i].r = 0.0f;
+        prog[i].fogc = glGetUniformLocation(p, "fc");
+        prog[i].fogr = glGetUniformLocation(p, "fr");
     }
     glDeleteShader(vs);
     glGenVertexArrays(1, &dyn_vao);
@@ -156,10 +162,15 @@ static void apply(const float *m)
     int textured = cur.tex2d && cur.tex;
     if (textured && set.tex != cur.tex)
         glBindTexture(GL_TEXTURE_2D, set.tex = cur.tex);
-    int i = textured | (cur.alpha && cur.afunc != GL_ALWAYS) << 1;
+    int i = textured | (cur.alpha && cur.afunc != GL_ALWAYS) << 1 | cur.fog << 2;
     if (used_prog != prog[i].p)
         glUseProgram(used_prog = prog[i].p);
     glUniformMatrix4fv(prog[i].mvp, 1, 0, m);
+    if (cur.fog && prog[i].fog != fog_id) {
+        prog[i].fog = fog_id;
+        glUniform3f(prog[i].fogc, fog[0], fog[1], fog[2]);
+        glUniform2f(prog[i].fogr, fog[3], 1.0f / (fog[4] - fog[3]));
+    }
     float r = cur.afunc == GL_GEQUAL_ ? cur.aref - 0.002f : cur.aref;
     if ((i & 2) && prog[i].r != r)
         glUniform1f(prog[i].ref, prog[i].r = r);
@@ -757,6 +768,17 @@ void ff_present(void)
     now.known = 0;
     last_draws = draws;
     draws = 0;
+}
+
+void ff_fog(int on, float r, float g, float b, float start, float end)
+{
+    flush();
+    cur.fog = on != 0;
+    float to[5] = {r, g, b, start, end};
+    if (on && memcmp(fog, to, sizeof fog)) {
+        memcpy(fog, to, sizeof fog);
+        fog_id++;
+    }
 }
 
 void ff_reset(void)

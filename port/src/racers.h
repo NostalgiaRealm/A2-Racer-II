@@ -54,6 +54,8 @@ typedef struct {
     int demo;             /* Game.ini demo */
     int start_chunk;      /* STARTCHUNK */
     int player_position;  /* the player's grid place, 0..3 (0x4d9e60) */
+    int old_ai;  /* Autobahn Raser's drivers */
+    int visible; /* visiblechunks, for them */
 } a2_racers_config;
 
 /* Returns NULL if no racer model could be loaded. */

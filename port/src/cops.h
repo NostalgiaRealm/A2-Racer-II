@@ -48,6 +48,8 @@ typedef struct {
     int difficulty;           /* 0 EASY, 1 HARD */
     int circuit;              /* city stage (Raser.ini track flag) */
     int demo;
+    int old_ai;  /* Autobahn Raser: a2_cops_update returns 1 + the fine's kind */
+    int visible;
 } a2_cops_config;
 
 a2_cops *a2_cops_create(a2_scene *scene, const a2_archive *rcs, const a2_anims *anims,

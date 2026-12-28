@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "ar.h"
 
 #include <SDL.h>
 #include <math.h>
@@ -20,7 +21,15 @@ static const char *const SAMPLE_NAME[87] = {
     "achter11", "achter12", "achter14", "achter19", "opgev1", "opgev2", "opgev3", "opgev4",
     "opgev9", "schuur2", "checkp", "turbo", "toeren2", NULL,
 };
-#define SAMPLE_COUNT 87
+/* Autobahn Raser's own list (ar.c) comes after it, from A2_AR_SAMPLE; the
+ * indexes the shared code uses then mean that game's sample of the same kind. */
+#define SAMPLE_COUNT (A2_AR_SAMPLE + 48)
+static const int8_t AR_FOR[87] = {
+    0, 1, -1, 2, 3, 4, 5, 6, 7, 7,       2, 8, -1, -1, -1, -1, 14, 15, 16, 17,
+    18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 42, 43, 44,
+    45, 46, -1, -1, -1, -1, -1, 19, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+    -1, -1, -1, -1, -1, 24, -1};
 
 #define VOICES 64      /* the original asks for BUFFERS=60 */
 #define OBJ_SLOTS 20   /* 0x4da1b0 .. 0x4da254 */
@@ -58,6 +67,7 @@ struct a2_audio {
     int dev_rate;
     int sfx;
     int positional;
+    int ar;
     sample samples[SAMPLE_COUNT];
     voice voices[VOICES];
     unsigned next_id;
@@ -132,13 +142,20 @@ static int decode_wav(sample *s, const uint8_t *d, uint32_t n)
 
 static sample *get_sample(a2_audio *a, int index)
 {
-    if (index < 0 || index >= SAMPLE_COUNT || !SAMPLE_NAME[index])
+    if (a->ar && index >= 0 && index < 87)
+        index = AR_FOR[index] < 0 ? -1 : A2_AR_SAMPLE + AR_FOR[index];
+    if (index < 0 || index >= SAMPLE_COUNT)
+        return NULL;
+    const char *stem = index >= A2_AR_SAMPLE ? A2_AR_SAMPLES[index - A2_AR_SAMPLE]
+                       : index < 87          ? SAMPLE_NAME[index]
+                                             : NULL;
+    if (!stem)
         return NULL;
     sample *s = &a->samples[index];
     if (!s->tried) {
         s->tried = 1;
         char name[32];
-        snprintf(name, sizeof name, "%s.wav", SAMPLE_NAME[index]);
+        snprintf(name, sizeof name, "%s.wav", stem);
         long e = a2_archive_find(a->rcs, name);
         uint32_t size = 0;
         const uint8_t *d = e >= 0 ? a2_archive_data(a->rcs, (size_t)e, &size) : NULL;
@@ -231,6 +248,7 @@ a2_audio *a2_audio_open(const a2_archive *rcs, int sfx_volume, int positional)
     }
     a->rcs = rcs;
     a->dev_rate = have.freq;
+    a->ar = a2_archive_find(rcs, "los.wav") >= 0;
     a->sfx = sfx_volume;
     a->positional = positional;
     a->rng = 0x1234567u;
