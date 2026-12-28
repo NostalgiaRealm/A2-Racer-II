@@ -9,7 +9,11 @@ const ARGS = {
 
 export const launchOptions = (engine) => ({ args: ARGS[engine] || [], ...(engine === 'chromium' ? { channel: 'chromium' } : {}) });
 
+/** chromium, firefox and webkit of Playwright; chrome and system-firefox are the installed ones.
+ *  The installed Firefox has no WebGL without a display: give it a hidden one (Xvfb, DISPLAY). */
 export async function launch(engine = 'chromium', options = {}) {
+  if (engine === 'chrome') return playwright.chromium.launch({ channel: 'chrome', args: ARGS.chromium });
+  if (engine === 'system-firefox') return playwright.firefox.launch({ channel: 'moz-firefox', headless: false, firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.autoplay.default': 0 }, args: ['--no-remote'], executablePath: process.env.FIREFOX_BIN || '/usr/bin/firefox' });
   return playwright[engine].launch({ ...launchOptions(engine), args: [...(ARGS[engine] || []), ...(options.args || [])], ...options.launch });
 }
 

@@ -15,7 +15,7 @@ const pictures = join(root, process.env.PICTURES || 'work/page', engine);
 mkdirSync(pictures, { recursive: true });
 const open = (context, edition, how) => openPage(context, server.url, edition, how);
 let failed = 0;
-const PHONE = { viewport: { width: 800, height: 360 }, hasTouch: true, ...(engine === 'firefox' ? {} : { isMobile: true }), deviceScaleFactor: 2 };
+const PHONE = { viewport: { width: 800, height: 360 }, hasTouch: true, ...(engine.endsWith('firefox') ? {} : { isMobile: true }), deviceScaleFactor: 2 };
 const GAMEPAD = () => {
   window.shakes = [];
   const pad = { index: 0, id: 'Check', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), vibrationActuator: { playEffect: async (kind, how) => { shakes.push([how.strongMagnitude, how.weakMagnitude]); }, reset: async () => { shakes.push([0, 0]); } } };
@@ -32,7 +32,7 @@ const parts = {
     await page.waitForTimeout(300);
     check(await page.locator('#skip').isVisible(), 'the film has a skip button');
     await page.evaluate(() => a2racer2.settings.set('skipButton', false));
-    await page.waitForTimeout(200);
+    await page.locator('#skip').waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
     check(!(await page.locator('#skip').isVisible()), 'the skip button can be off');
     for (let i = 0; i < 20 && await mode(page) === M.FILM; i++) await press(page, 'e', 500);
     check(await mode(page) !== M.FILM, 'E skips without the button');
@@ -191,7 +191,7 @@ const parts = {
     await page.screenshot({ path: join(pictures, 'touch-name.png') });
     for (const letter of 'JOE') await page.locator('#name-keyboard button', { hasText: new RegExp(`^${letter}$`, 'i') }).first().tap();
     await page.locator('#name-keyboard button').last().tap();
-    await page.waitForTimeout(900);
+    for (let i = 0; i < 20 && !(await player(page, 'nl')); i++) await page.waitForTimeout(300);
     check((await player(page, 'nl'))?.name.toUpperCase() === 'JOE', `a new player types a name by touch: ${JSON.stringify(await player(page, 'nl'))}`);
     const at = (x, y) => page.touchscreen.tap(400 + (x - 320) * 0.75, y * 0.75); // the game's 640 x 480
     await page.waitForTimeout(600);
