@@ -4838,6 +4838,10 @@ int main(int argc, char **argv)
                     int th = (int)a2_font_height(fnt_fin_title, 1.0f);
                     for (int n = 0; n < 2; n++) {
                         float u = (t - start[n]) / dur[n];
+                        /* once RACE OVER stands, the first line leaves the way
+                         * it came (0x416470 sets its +8, 0x416010 counts down) */
+                        if (n == 0 && t > 4.5f)
+                            u = 1.0f - (t - 4.5f) / 1.5f;
                         if (u < 0.0f)
                             continue;
                         float w = a2_font_text_width(fnt_fin_title, line_txt[n], 1.0f);
