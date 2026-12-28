@@ -22,6 +22,7 @@ Version 1.0.0, 28 December 2026.
 | Request limit | server on this computer that answers 429 or 503 after 8 requests in 4 s, with and without Retry-After | waits, says so, goes on; bytes equal the release. A cold start needs 35 requests, a race 3 more |
 | Short downloads | first or first three answers cut in half | asked again, right bytes |
 | Update of the website | stand-in 0.9.0 to 1.0.0 at the real address on this computer: returning player, open tab, clean start | saves and settings kept, 0.5 MB loaded again |
+| The published website | signed out, 28 December 2026: `tools/site/verify-live.sh`: every file, gzip, ranges, 404 and 416, and `check-page.mjs` in Chromium, Firefox and WebKit; the card in four languages, its Play button opens the start screen | pass |
 | Desktop | Linux package; Windows installer and zip in new Wine prefixes, three cold starts each, first screen seen within 3 seconds and before any input; name, menu, race, restart | pass |
 
 **Not tested:** real phones, real controllers and real vibration, Windows, macOS (only built), older browsers, a whole career driven by hand. The flicker test between two steps does not apply: the game makes one step for each picture.
