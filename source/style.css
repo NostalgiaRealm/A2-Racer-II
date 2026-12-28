@@ -71,6 +71,15 @@ body.still.drives, body.still.drives canvas { cursor: none; }
 #settings input[type=checkbox] { width: 22px; height: 22px; margin: 0; }
 #settings output { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
 #settings button { min-height: 40px; padding: 6px 16px; border: 0; border-radius: 6px; background: var(--display); color: var(--ink); font-weight: bold; }
+#settings #program { display: grid; grid-template-columns: auto 1fr; gap: 0 20px; align-items: start; }
+#settings #program h3, #settings #program .note { grid-column: 1 / -1; }
+#settings #program img { max-width: 100%; height: auto; margin-top: 8px; border: 1px solid #000; }
+#settings #program .groups { grid-row: 2 / span 2; grid-column: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0 14px; align-items: start; }
+#settings #program button { grid-column: 1; grid-row: 3; justify-self: start; margin-top: 10px; }
+#settings fieldset { min-width: 0; margin: 0 0 6px; padding: 0 10px 2px; border: 1px solid var(--metal); border-radius: 4px; }
+#settings .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#settings legend { padding: 0 4px; font-size: 13px; color: #c9d3cd; }
+@media (max-width: 620px) { #settings #program { display: block; } #settings #program button { margin: 4px 0 8px; } }
 #settings .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 #settings .note { margin: 4px 0 8px; font-size: 13px; color: #c9d3cd; }
 #settings summary { padding: 9px 0; cursor: pointer; }

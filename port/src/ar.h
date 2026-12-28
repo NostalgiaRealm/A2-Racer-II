@@ -82,10 +82,12 @@ void a2_ar_pump(a2_ar *ar, const a2_drive *d);
 void a2_ar_camera_fine(a2_ar *ar);
 void a2_ar_police_fine(a2_ar *ar, int category, const a2_drive *d);
 void a2_ar_finish(a2_ar *ar, const a2_drive *d, int chunk, int place, int total_ms, int prize);
+/* for the checks: 0 a flash with its fine, 1..7 the other messages */
+void a2_ar_say(a2_ar *ar, int what);
 /* 1 when a key may end the race now */
 int a2_ar_over(const a2_ar *ar);
 void a2_ar_draw(const a2_ar *ar, int near_chunk, int radius);
-void a2_ar_fog(int chunks, int finish, int chunk, float seconds);
+void a2_ar_fog(int chunks, int finish, int chunk, float seconds, float nearest);
 /* its colour (0..1); returns 0 at the finish line .. 1 half way round */
 float a2_ar_haze(int chunks, int finish, int chunk, float seconds, float c[3]);
 /* The display, inside a2_sprites_begin/end. */

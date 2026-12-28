@@ -170,6 +170,27 @@ export class Engine {
   key(scancode, sym, down) { this.module._a2_key(scancode, sym, down ? 1 : 0); }
   /** A file that comes in place of the game's own, for this run. */
   put(name, text) { this.module.FS.writeFile(`${DATA}/${name}`, Uint8Array.from(text, (c) => c.charCodeAt(0) & 255)); }
+  /** One value of an ini file of the game, as Windows's WritePrivateProfileString. */
+  ini(name, section, key, value) {
+    const { FS } = this.module;
+    const path = `${DATA}/${name}`;
+    const bytes = FS.analyzePath(path).exists ? FS.readFile(path) : this.files.read(name);
+    const lines = Array.from(bytes, (b) => String.fromCharCode(b)).join('').split('\n');
+    const is = (a, b) => a.trim().toLowerCase() === b.toLowerCase();
+    const head = lines.findIndex((l) => is(l, `[${section}]`));
+    if (head < 0) lines.push(`[${section}]\r`, `${key}=${value}\r`, '');
+    else {
+      let at = head + 1;
+      while (at < lines.length && !/^\s*\[/.test(lines[at]) && !is(lines[at].split('=')[0], key)) at++;
+      if (at < lines.length && !/^\s*\[/.test(lines[at])) {
+        const old = lines[at].slice(lines[at].indexOf('=') + 1);
+        if (Number.parseInt(old, 10) === value) return;
+        lines[at] = `${key}=${value}\r`;
+      } else lines.splice(head + 1, 0, `${key}=${value}\r`);
+    }
+    this.put(name, lines.join('\n'));
+  }
+
   /** Which of MODE the game is in, and what it waits for. */
   mode() { return this.module._a2_page_mode(); }
   stage() { return this.module._a2_page_stage(); }

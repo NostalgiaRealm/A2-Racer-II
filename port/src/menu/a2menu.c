@@ -169,7 +169,9 @@ static void play_video(const menu *m, screen *scr, const char *name)
 {
     if (!a2_ini_int(m->datadir, "Raser.ini", "[MOVIES]", "ON", 1))
         return;
-    int full = a2_ini_int(m->datadir, "Raser.ini", "[MOVIES]", "SIZE", 1);
+    /* Autobahn Raser has it as [HELPDESK] MOVIES (menu.dat 0x4098b0). */
+    int full = a2_ini_int(m->datadir, "Raser.ini", "[MOVIES]", "SIZE",
+                          a2_ini_int(m->datadir, "Raser.ini", "[HELPDESK]", "MOVIES", 1));
     char path[1024];
     snprintf(path, sizeof path, "%s/%s.smk", m->datadir, name);
     size_t size = 0;

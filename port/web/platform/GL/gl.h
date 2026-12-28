@@ -143,6 +143,7 @@ void ff_forget(const void *verts);
 void ff_overlay(void);
 void ff_picture(int w, int h, int samples); /* size of the 3D picture; 0 0 0: the canvas's */
 /* Haze from start to end, in units before the eye; off again with 0. */
+int ff_scene(int set);
 void ff_fog(int on, float r, float g, float b, float start, float end);
 void ff_reset(void);                        /* a new race or menu starts from the defaults */
 void ff_present(void);

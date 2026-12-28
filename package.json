@@ -1,6 +1,6 @@
 {
   "name": "a2racer2-port",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Browser and desktop port of A2 Racer II and Autobahn Raser, extended from their decompiled source",

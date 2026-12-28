@@ -2,6 +2,7 @@
 // change shows at once.
 import { t, decimal } from '../strings.js';
 import { MSAA_LEVELS, RESOLUTIONS, SCALE_MAX, SCALE_MIN, SCALE_STEP } from '../settings.js';
+import { BRIGHTNESS, keyOf, PROGRAM } from '../program.js';
 import { change, moveRow, Repeat } from './focus.js';
 import { PAD } from '../input/gamepad.js';
 
@@ -31,7 +32,7 @@ const KEYS = (lookBack) => [
 ];
 
 export class SettingsPanel {
-  /** actions: closed(), otherVersion() or null, lookBack: has this version such a key, developer: { stages, tweak: is there such a mode, open(kind, stage, tweak) }. */
+  /** actions: closed(), otherVersion() or null, edition: its id, lookBack: has this version such a key, developer: { stages, tweak: is there such a mode, open(kind, stage, tweak) }. */
   constructor(root, settings, actions) {
     this.root = root;
     this.settings = settings;
@@ -81,6 +82,12 @@ export class SettingsPanel {
         <details><summary>${t('keys')}</summary><table><tr><th>${t('action')}</th><th>${t('keyboard')}</th><th>${t('controller')}</th></tr>
         ${KEYS(this.actions.lookBack).map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table><p class="note">* ${t('keysNote')}</p></details>
       </section>
+      <section class="full" id="program"><h3>${t('program')}</h3>
+        <img src="assets/program/${this.actions.edition}.webp" width="270" height="95" alt="">
+        <div class="groups">${this.program(select, check)}</div>
+        <p class="note">${t('programNote')}</p>
+        <button type="button" id="program-default">${t('defaults')}</button>
+      </section>
       <section class="full">
         ${this.actions.otherVersion ? `<button type="button" data-do="other">${t('otherVersion')}</button>` : ''}
         ${check('developer', t('developer'))}
@@ -93,6 +100,22 @@ export class SettingsPanel {
         if (button.dataset.do === 'other') this.actions.otherVersion();
       });
     }
+    this.root.querySelector('#program-default').addEventListener('click', () => this.programDefaults());
+    this.show();
+  }
+
+  /** The groups of the game's own settings program. */
+  program(select, check) {
+    const { edition } = this.actions;
+    const row = (o) => (o.id === 'brightness' ? select(keyOf(edition, o), t('brightness'), BRIGHTNESS.map((v) => [v, t(v)])).replace('<span>', '<span class="unseen">') : check(keyOf(edition, o), t(o.id)));
+    const names = [...new Set(PROGRAM[edition].map((o) => o.group))];
+    return names.map((name) => `<fieldset><legend>${t(name)}</legend>${PROGRAM[edition].filter((o) => o.group === name).map(row).join('')}${name === 'sounds' ? check('mute', t('noSound')) : ''}</fieldset>`).join('');
+  }
+
+  programDefaults() {
+    const { edition } = this.actions;
+    for (const o of PROGRAM[edition]) this.settings.set(keyOf(edition, o), o.value);
+    this.settings.set('mute', false);
     this.show();
   }
 
@@ -136,8 +159,10 @@ export class SettingsPanel {
     this.root.querySelector('[data-of=scale]').textContent = scaleText(s.get('scale'));
     this.root.querySelector('[data-of=volume]').textContent = `${s.get('volume')}%`;
     this.root.querySelector('[data-of=deadzone]').textContent = `${s.get('deadzone')}%`;
-    const full = this.root.querySelector('[data-key=fullscreen]');
-    if (full) full.checked = s.get('fullscreen');
+    for (const input of this.root.querySelectorAll('[data-key]')) { // two of them can be about one thing
+      if (input.type === 'checkbox') input.checked = s.get(input.dataset.key);
+      else if (input !== document.activeElement) input.value = s.get(input.dataset.key);
+    }
     this.buildDeveloper();
   }
 

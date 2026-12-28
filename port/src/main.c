@@ -1089,11 +1089,12 @@ int main(int argc, char **argv)
     if (!getenv("A2_FOV"))
         view_fov = ar ? VIEW_FOV_AR : VIEW_FOV_A2;
     /* 0x412e60: with Game.ini's FOG on, half of Autobahn Raser's races have
-     * the haze, by the first number after srand(time) */
-    int ar_haze = ar && a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "FOG", 1) &&
+     * the haze, by the first number after srand(time); A2 Racer II's too
+     * (init_background, 0x418da0), which came with FOG=0 */
+    int haze = a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "FOG", ar != NULL) &&
                   (((unsigned)time(NULL) * 0x343fdu + 0x269ec3u) >> 16 & 1u);
     if (getenv("A2_FOG"))
-        ar_haze = ar && atoi(getenv("A2_FOG"));
+        haze = atoi(getenv("A2_FOG"));
     load_screen_t lscr = {0, 0};
     /* Gm_ini.cpp (0x4220e6) reads Raser.ini [wait_hi] <etappe> (etappe 0
      * shows e06's Amsterdam map); in 16-bit mode the extension becomes .TGA.
@@ -1902,6 +1903,9 @@ int main(int argc, char **argv)
     glFrontFace(GL_CW); /* Direct3D's front faces, now that the view is not mirrored */
     glEnable(GL_ALPHA_TEST);
     glAlphaFunc(GL_GREATER, 0.5f);
+#ifdef A2_WEB
+    ff_scene(1);
+#endif
     glClearColor(0.42f, 0.55f, 0.72f, 1.0f);
 
     /* Game.ini [OPTIONS] visiblechunks: "Sets the number of visible chunks
@@ -2552,6 +2556,9 @@ int main(int argc, char **argv)
                                       ? (drv.throttle - (float)drv.brake) / 100.0f
                                       : (in.throttle - (float)in.brake) / 100.0f);
                 /* another carriageway or lane counts for the others */
+                if (the_page.say) /* for the checks */
+                    a2_ar_say(ar, the_page.say - 1);
+                the_page.say = 0;
                 a2_ar_update(ar, &drv, dground.chunk, &damage, vehicles, vehicle_count, dt);
                 if (!ar->autopilot)
                     a2_old_step(&ar->old, &drv, turbo_held, drive_height, &dground, dt);
@@ -3404,6 +3411,10 @@ int main(int argc, char **argv)
             int ch_was = prev_ch; /* for the triggers below */
             prev_ch = ch;
 
+            if (the_page.say && !ar) { /* for the checks */
+                flash_at = race_time;
+                the_page.say = 0;
+            }
             if (flash_pending >= 0.0f) {
                 if (a2_scene_camera_down(scene, flash_pending_chunk)) {
                     fprintf(stderr, "FLITS at chunk %d dropped: the camera was knocked over\n",
@@ -4251,9 +4262,15 @@ int main(int argc, char **argv)
             cam.yaw = atan2f(dx, -dz) * 180.0f / (float)M_PI;
             cam.pitch = -5.0f;
         }
+#ifdef A2_WEB
+        /* What draws has to leave this as it found it, or cut-out textures
+         * become solid; the checks fail on this line. */
+        if (ff_scene(0))
+            fprintf(stderr, "ERROR: something changed the state the 3D picture starts from\n");
+#endif
         apply_view(&cam);
-        if (ar)
-            a2_ar_fog(0, 0, 0, 0.0f);
+        if (haze)
+            a2_ar_fog(0, 0, 0, 0.0f, 0.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         /* The backdrop goes down first and writes no depth, so the scene draws
          * straight over it: the original blits it the same way. */
@@ -4317,15 +4334,17 @@ int main(int argc, char **argv)
              * reads the player object's +0x78), and takes 0x418f00's tint */
             float sky_heading = drive_mode ? drv.heading : -cam.yaw * (4096.0f / 360.0f);
             int sky_ch = drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z) : start_chunk;
-            if (ar_haze) {
-                float c[3], a = a2_ar_haze((int)track.pmp.chunk_count, finish_chunk, sky_ch, race_time, c);
+            if (haze) {
+                float c[3], a = a2_ar_haze((int)track.pmp.chunk_count, start_chunk, sky_ch, race_time, c);
                 a2_sky_haze(c, (128.0f + 127.0f * a) / 255.0f, a);
             }
             a2_sky_draw(sky, cam.yaw, sky_heading,
-                        a2_sky_horizon((int)track.pmp.chunk_count, ar ? finish_chunk : start_chunk, sky_ch), win_w, win_h);
+                        a2_sky_horizon((int)track.pmp.chunk_count, start_chunk, sky_ch), win_w, win_h);
         }
-        if (ar_haze)
-            a2_ar_fog((int)track.pmp.chunk_count, finish_chunk, drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z) : start_chunk, race_time);
+        if (haze)
+            a2_ar_fog((int)track.pmp.chunk_count, start_chunk,
+                      drive_mode ? a2_scene_nearest_chunk(scene, car.x, car.z) : start_chunk, race_time,
+                      ar ? 1425.0f : 975.0f); /* A2 Racer II: 0x418830 */
         /* Drives the traffic lights and roadworks arrows. */
         /* Animation time has to come off the same fixed step as the physics in
          * a headless run, or the animated props, the traffic lights among
@@ -4462,8 +4481,8 @@ int main(int argc, char **argv)
                 glPopMatrix();
             }
         }
-        if (ar)
-            a2_ar_fog(0, 0, 0, 0.0f);
+        if (haze)
+            a2_ar_fog(0, 0, 0, 0.0f, 0.0f);
         a2_smoke_draw(smoke);
         if (drive_mode) {
             /* Car meshes are authored nose-toward +Z, and the model rotation
@@ -4821,6 +4840,7 @@ int main(int argc, char **argv)
                     float age = race_time - flash_at;
                     if (age < 0.15f) {
                         glDisable(GL_TEXTURE_2D);
+                        glDisable(GL_ALPHA_TEST); /* it fades to nothing */
                         glColor4f(1.0f, 1.0f, 1.0f, 1.0f - age / 0.15f);
                         glBegin(GL_QUADS);
                         glVertex2f(0.0f, 0.0f);
@@ -4830,6 +4850,7 @@ int main(int argc, char **argv)
                         glEnd();
                         glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
                         glEnable(GL_TEXTURE_2D);
+                        glEnable(GL_ALPHA_TEST);
                     }
                 }
 

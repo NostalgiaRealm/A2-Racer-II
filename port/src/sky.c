@@ -167,6 +167,8 @@ void a2_sky_draw(const a2_sky *s, float yaw_deg, float heading, unsigned horizon
         }
         if (haze.on) {
             glEnd();
+            GLboolean test = glIsEnabled(GL_ALPHA_TEST);
+            glDisable(GL_ALPHA_TEST); /* it is thinner than the scene's limit */
             glDisable(GL_TEXTURE_2D);
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -180,6 +182,8 @@ void a2_sky_draw(const a2_sky *s, float yaw_deg, float heading, unsigned horizon
             glEnd();
             glDisable(GL_BLEND);
             glEnable(GL_TEXTURE_2D);
+            if (test)
+                glEnable(GL_ALPHA_TEST);
             glBegin(GL_QUADS);
         }
         haze.on = 0;

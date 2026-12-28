@@ -9,6 +9,7 @@ import { t } from './strings.js';
 import { Repeat } from './ui/focus.js';
 import { NameKeyboard } from './ui/name-keyboard.js';
 import { safeAreaInsets } from './ui/safe-area.js';
+import { applyProgram } from './program.js';
 import { SettingsPanel } from './ui/settings-panel.js';
 
 const $ = (id) => document.getElementById(id);
@@ -59,6 +60,7 @@ export class App {
     this.bind();
     this.layout();
     this.settings.listeners.add((key) => this.settingChanged(key));
+    applyProgram(this.edition.id, this.settings, engine);
     requestAnimationFrame((now) => this.look(now));
     $('loading').hidden = true;
     engine.run([...args, ...this.developerArgs()]).then(() => this.ended(), (error) => this.fail(error));
@@ -96,6 +98,7 @@ export class App {
   settingChanged(key) {
     if (key === 'volume' || key === 'mute') this.setMaster();
     if (key === 'fullscreen') this.fillScreen();
+    if (key.startsWith(`${this.edition.id}:`)) applyProgram(this.edition.id, this.settings, this.engine);
     if (key === 'touch' && this.settings.get('touch') === 'on') this.input = 'touch';
     this.dirty = true;
     this.mode = -1;
@@ -218,6 +221,7 @@ export class App {
       },
       otherVersion: this.otherVersion,
       lookBack: this.edition.lookBack,
+      edition: this.edition.id,
       developer: {
         stages: this.edition.stages, tweak: this.edition.tweak,
         open: (kind, stage, tweak) => this.develop(kind === 'stage' ? { stage, tweak } : { film: kind }),

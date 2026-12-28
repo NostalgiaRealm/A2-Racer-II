@@ -40,7 +40,7 @@ Start everything through `quiet-audio` (Q below), never on Rick's screen. Run th
 
 | command | what |
 |---|---|
-| `Q node tools/check-page.mjs chromium` (also `firefox`, `webkit`, `chrome`, `system-firefox`) | launch, keys, settings, touch, controller, developer section, F9, saves. Parts can be named: `keys settings touch controller play`; `play` drives both first stages to the finish |
+| `Q node tools/check-page.mjs chromium` (also `firefox`, `webkit`, `chrome`, `system-firefox`) | launch, keys, settings, the games' settings program, messages over the race, touch, controller, developer section, F9, saves. Parts can be named: `keys settings program messages touch controller play`; `play` drives both first stages to the finish |
 | `Q node tools/check-tracks.mjs` | every stage opens and drives, frame rate, heap; `CARS=1` every car |
 | `Q node tools/check-steps.mjs` | the same driving at 30, 60, 120 and 240 FPS, dropped pictures, pause |
 | `Q node tools/check-stuck.mjs` | no car gets stuck for good |
@@ -72,6 +72,8 @@ The game draws one picture per simulation step, with a step as long as the pictu
 
 ## Things to know
 
+- Light is the default (Rick, 28 December 2026); `source/program.js` writes the settings program's choices to Game.ini and Raser.ini at every start. `tools/dev.html` does not, so comparisons with the originals keep the originals' dark.
+- What draws over the race restores what it switches (alpha test, blending, depth). The engine says ERROR at the start of a 3D picture otherwise, and `check-page.mjs` fails on it.
 - The engine reads car, animation, form and handling tables from the original programs. Their addresses differ per build and are kept by PE timestamp in `port/src/menu/mdata.c` and `port/src/anims.c`; `port/src/handling.c` finds its table by name.
 - v1.01, v1.03 and Autobahn Raser v1.4 have their own timestamps. Autobahn Raser has no `CARS.DAT`, `language.ini` or path files.
 - Ghidra refuses paths with a comma, so `tools/decompile.sh` works in `../a2r2-ghidra-work`.

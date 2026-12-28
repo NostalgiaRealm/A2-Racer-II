@@ -5,6 +5,7 @@ Differences in single screens: `difference` in [screens.json](screens.json). Fau
 ## Picture
 
 - Races fill the window; menus and films keep their 4:3 in the middle. The original had 320×200 to 640×480.
+- Light at first. The original came with `gamma=1` in Game.ini, which its settings program calls *Donker*: every colour of a texture is squared (0x4682a4). *Autobahn Raser* 1.4 is just as dark, without a choice in its settings program or Game.ini; the port gives it one. The pictures compared with the originals were made with dark.
 - Portrait: the full original width, the car a little below the middle, sky above, instruments and map in the free space.
 - Drawn as with a 3D card. The options screen shows that choice; the original starts at 320×200 without one.
 - As many pictures a second as the screen shows. The driving follows the clock, so nothing is drawn between two steps of the game.
@@ -31,5 +32,6 @@ Differences in single screens: `difference` in [screens.json](screens.json). Fau
 
 ## Left out
 
-- The installer, the check for the disc, the choice of a screen mode and of a 3D card driver.
+- The installer, the check for the disc, the choice of a screen mode.
+- Of the settings programs (instlng.exe, einstlgn.exe): Render Target, the size of textures, WaitVbl and the DirectX driver, which are about a graphics card of 1998. The rest is in the settings behind the cogwheel, in the same groups and with the same places in Game.ini and Raser.ini. *Standaard* there gives this port's defaults: light, and films shown.
 - *Zeit ist um* in Autobahn Raser: its clock runs for 10,000 seconds, so nobody has seen it.

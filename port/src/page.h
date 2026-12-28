@@ -13,6 +13,7 @@ typedef struct {
     int stage;       /* the race's, 0.. */
     int force;       /* force feedback, of its joystick 4: bit 0 a hit since the page last looked, bit 1 the turbo or the handbrake pushes */
     int guide;       /* fill car[10] and [11] */
+    int say;         /* for the checks: 1 + the message to show (a2_ar_say) */
     float car[12];   /* for the checks: race time, the player's x y z, speed, heading, damage, 3 opponents' x+z (else 0), and which way the road goes, near and further */
 } a2_page;
 extern a2_page the_page;

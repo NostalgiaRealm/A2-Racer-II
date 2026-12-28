@@ -242,6 +242,26 @@ void ff_Color4f(GLfloat r, GLfloat g, GLfloat b, GLfloat a)
 {
     cur.color[0] = r; cur.color[1] = g; cur.color[2] = b; cur.color[3] = a; /* goes with the vertex */
 }
+/* The state the 3D picture starts from. set: this is it. Otherwise: whether something left it
+ * different, and it is as it was again. */
+int ff_scene(int set)
+{
+    static __typeof__(cur) at;
+    if (set) {
+        at = cur;
+        return 0;
+    }
+    if (cur.alpha == at.alpha && cur.afunc == at.afunc && cur.aref == at.aref && cur.blend == at.blend &&
+        cur.depth == at.depth && cur.depth_mask == at.depth_mask && cur.cull == at.cull && cur.face == at.face &&
+        cur.front == at.front && cur.scissor == at.scissor && cur.offset == at.offset && cur.fog == at.fog)
+        return 0;
+    flush();
+    GLuint t = cur.tex;
+    cur = at;
+    cur.tex = t;
+    return 1;
+}
+
 void ff_PushAttrib(GLbitfield m) { (void)m; if (top < 8) stack[top] = cur; top++; }
 void ff_PopAttrib(void)
 {

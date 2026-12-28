@@ -1320,11 +1320,13 @@ int a2_scene_set_glow_texture(a2_scene *s, const a2_archive *rcs, int handle, co
     if (!data || a2_image_decode(&im, data, size, tex_name) != 0)
         return 0;
     a2_image_key_transparent(&im);
-    a2_gfx_gamma_rgba(im.rgba, (size_t)im.width * im.height);
     for (size_t i = 0; i < (size_t)im.width * im.height; i++) {
         uint8_t *p = im.rgba + i * 4;
-        unsigned lum = (p[0] + p[1] + p[2]) / 3;
-        p[3] = p[3] ? (uint8_t)(lum * lum / 255) : 0; /* fitted to the capture */
+        /* the capture had Game.ini gamma=1; without it the card's edges would
+         * show, so its strength is the same in both */
+        unsigned lum = ((p[0] * p[0] >> 8) + (p[1] * p[1] >> 8) + (p[2] * p[2] >> 8)) / 3;
+        int soft = (int)(lum * lum / 255) - 36; /* fitted to the capture, where the card's rim does not show */
+        p[3] = p[3] && soft > 0 ? (uint8_t)(soft * 255 / 219) : 0;
         p[0] = p[1] = p[2] = 255;
     }
     s->meshes[handle].tex = a2_gfx_texture_from_image(&im, 0);
@@ -1340,6 +1342,9 @@ void a2_scene_draw_model_tinted(const a2_scene *s, int handle, uint8_t r, uint8_
     const gmesh *gm = &s->meshes[handle];
     if (!gm->icount)
         return;
+    glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+    glDisable(GL_ALPHA_TEST); /* the glow fades out */
+    glDepthMask(GL_FALSE);
     glEnable(GL_TEXTURE_2D);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -1353,7 +1358,7 @@ void a2_scene_draw_model_tinted(const a2_scene *s, int handle, uint8_t r, uint8_
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glDisableClientState(GL_TEXTURE_COORD_ARRAY);
     glDisableClientState(GL_VERTEX_ARRAY);
-    glDisable(GL_BLEND);
+    glPopAttrib();
 }
 
 unsigned a2_scene_texture(a2_scene *s, const a2_archive *rcs, const char *name)

@@ -223,6 +223,14 @@ void a2_ar_camera_fine(a2_ar *ar)
     message(ar, 0, f);
 }
 
+void a2_ar_say(a2_ar *ar, int what)
+{
+    if (what == 0)
+        a2_ar_camera_fine(ar);
+    else
+        message(ar, what, 300);
+}
+
 /* the camera beside the car */
 static void side_camera(a2_ar *ar, const a2_drive *d, float x, float y, float z)
 {
@@ -588,14 +596,14 @@ float a2_ar_haze(int chunks, int finish, int chunk, float seconds, float c[3])
     return a;
 }
 
-void a2_ar_fog(int chunks, int finish, int chunk, float seconds)
+void a2_ar_fog(int chunks, int finish, int chunk, float seconds, float nearest)
 {
     if (chunks <= 0) {
         ff_fog(0, 0, 0, 0, 0, 1);
         return;
     }
     float c[3], a = a2_ar_haze(chunks, finish, chunk, seconds, c), far = 0.08f + 0.8f * a;
-    ff_fog(1, c[0], c[1], c[2], 435.0f + 750.0f * far, 1425.0f + 7500.0f * far);
+    ff_fog(1, c[0], c[1], c[2], 435.0f + 750.0f * far, nearest + 7500.0f * far);
 }
 
 /* The display.  The numbers are the hires elements at 0x47c180 and the images
@@ -644,6 +652,7 @@ static void box(float x, float y, float w, float h, int plate)
     glEnd();
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glEnable(GL_TEXTURE_2D);
+    glEnable(GL_ALPHA_TEST); /* the scene's cut-out textures need it */
 }
 
 static int ladder(float v, int n)
@@ -727,7 +736,9 @@ void a2_ar_hud(const a2_ar *ar, int w, int h, const a2_drive *d, int damage, flo
         static const float AT[4] = {120, 170, 220, 300};
         int v[4] = {ar->budget, ar->prize, ar->fines, ar->new_money};
         glColor4f(1.0f, 1.0f, 1.0f, 0.5f); /* 0x40dda0: the mean of plate and picture */
+        glDisable(GL_ALPHA_TEST); /* half is under its limit */
         pic(ar, 148, x + 64, Y + 109);
+        glEnable(GL_ALPHA_TEST);
         glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         pic(ar, 158, x + 80, Y + 277);
         for (int i = 0; i < 4; i++) {

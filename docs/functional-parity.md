@@ -4,7 +4,7 @@
 
 ## What was tested
 
-Version 1.0.0, 28 December 2026.
+Version 1.0.0, 28 December 2026. What 1.0.1 changed was tested on its own: [below](#version-101).
 
 | what | how | result |
 |---|---|---|
@@ -27,6 +27,21 @@ Version 1.0.0, 28 December 2026.
 
 **Not tested:** real phones, real controllers and real vibration, Windows, macOS (only built), older browsers, a whole career driven by hand. The flicker test between two steps does not apply: the game makes one step for each picture.
 
+### Version 1.0.1
+
+Changed: light by default, the settings program, the state of the 3D picture, haze and fog, the glow of the brake lights. Tested on that build, 28 December 2026:
+
+| what | result |
+|---|---|
+| `check-page.mjs`: all parts in Playwright Chromium; the new parts and the keys again in Firefox and WebKit, all parts there one engine build earlier | pass |
+| `messages`: every message of Autobahn Raser and the Dutch flash over a race | the picture's state stays as it was; with the fault put back it fails |
+| `program`: new player, player of 1.0.0, each choice in the game's files, dark, fog, defaults | pass in both games |
+| Haze at the start of Berlin – Hamburg with fog, dark | the same as the original's picture by eye |
+| All 16 stages 40 s, and the same driving at 30 to 240 FPS, one engine build earlier | pass |
+| Website update from 1.0.0: returning player, open tab, clean start | player and settings kept, 1.0 MB loaded |
+
+Not repeated: the first stage driven to the finish, Android, request limits.
+
 ## Faults of the originals that were corrected
 
 | fault | game | now | check |
@@ -36,6 +51,7 @@ Version 1.0.0, 28 December 2026.
 | Steering and braking depended on the frame rate: angles cut to 1/4096 of a turn in every picture, brakes weaker above 40 FPS | both | small steps of fixed length | `check-steps.mjs` |
 | A player with small letters in the name lost the first stage in the totals | NL | names are compared the same way everywhere | behavior `nl-every-win` |
 | Distance of traffic sounds added with its sign | DE | real distance | |
+| *Fault of port 1.0.0:* after a message (speed camera, police, fuel, breakdown) street lights, trees and other cut-out pictures were solid: its plate switched the alpha test off for good | DE | every 3D picture starts from the same state; whatever changes it is an error in the checks | `check-page.mjs messages`: fails ten times with the fault put back |
 | Speed written as km/s | DE | km/h | screens |
 | BUDGET and SCHADE vanish after a question | both | they stay | screens |
 

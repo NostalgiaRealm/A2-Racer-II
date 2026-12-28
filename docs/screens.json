@@ -2432,6 +2432,24 @@
    "how": "the police or a speed camera catches the player",
    "evidence": "The same plate function 0x40d120 as de-breakdown with other texts, drawn by the same port code (ar.c, MSG). Not reached in the running original.",
    "ignore": []
+  },
+  {
+   "id": "nl-settings-program",
+   "source": "instlng.exe (dialog; read 0x401450, written 0x401590)",
+   "how": "the settings program on its own; in the port the cogwheel",
+   "reference": "evidence/original/screens/nl-settings-program.png",
+   "port": "evidence/port/screens/nl-settings-program.png",
+   "ignore": [],
+   "difference": "A part of the port's settings instead of a window of its own: the same picture, groups and choices that still mean something, written to the same places in Game.ini and Raser.ini. Left out: Render Target, texture size, WaitVbl and the DirectX driver. Light is the default instead of dark."
+  },
+  {
+   "id": "de-settings-program",
+   "source": "einstlgn.exe (dialog; read 0x4013c0, written 0x4014b0)",
+   "how": "the settings program on its own; in the port the cogwheel",
+   "reference": "evidence/original/screens/de-settings-program.png",
+   "port": "evidence/port/screens/de-settings-program.png",
+   "ignore": [],
+   "difference": "A part of the port's settings instead of a window of its own: the same picture, groups and choices that still mean something, written to the same places in Game.ini and Raser.ini. Left out: Render Target, texture size, WaitVbl and the DirectX driver. Brightness is added: this program had no such choice."
   }
  ],
  "replaced": [],

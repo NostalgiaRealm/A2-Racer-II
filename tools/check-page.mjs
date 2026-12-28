@@ -320,6 +320,90 @@ const parts = {
     return [page];
   },
 
+  // Whatever is shown over the race leaves the state its 3D picture starts from as it was: the engine
+  // says ERROR when it is not (a flash once made the cut-out edges of the street lights solid).
+  async messages(check) {
+    const context = await browser.newContext({ viewport: { width: 960, height: 720 }, locale: 'nl-NL' });
+    return Promise.all(['nl', 'de'].map(async (edition) => {
+      const page = await openPage(context, server.url, edition, undefined, `?test-args=${encodeURIComponent('--view etappe0 --game')}`);
+      await until(page, M.DRIVE, 60000);
+      await go(page);
+      await page.keyboard.down('ArrowUp');
+      for (let what = 0; what < (edition === 'de' ? 8 : 1); what++) {
+        await page.evaluate((n) => a2racer2.engine.module._a2_page_say(n), what);
+        await page.waitForTimeout(what ? 250 : 1200);
+        if (!what) await page.screenshot({ path: join(pictures, `messages-${edition}.png`) });
+        check(!page.problems.length, `${edition}: message ${what} leaves the picture alone`);
+      }
+      return page;
+    }));
+  },
+
+  // The games' own settings program: light at first, also over a save from 1.0.0, and what each choice does.
+  async program(check) {
+    const pages = [];
+    await Promise.all(['nl', 'de'].map(async (edition) => {
+      const context = await browser.newContext({ viewport: { width: 960, height: 720 }, locale: 'nl-NL' });
+      // The clock decides whether a race has fog (0x412e60): each start here has it when it can.
+      await context.addInitScript(() => { const now = Date.now; const foggy = (ms) => (BigInt(Math.floor(ms / 1000)) * 0x343fdn + 0x269ec3n >> 16n) & 1n; Date.now = () => { let at = now(); while (!foggy(at)) at += 1000; return at; }; });
+      const query = `?test-args=${encodeURIComponent('--view etappe0 --game')}`;
+      const ini = (page, file, key) => page.evaluate(([file, key]) => {
+        const { FS } = a2racer2.engine.module, path = `/data/${file}`;
+        const text = new TextDecoder('latin1').decode(FS.analyzePath(path).exists ? FS.readFile(path) : a2racer2.engine.files.read(file));
+        return Number(text.match(new RegExp(`^${key}\\s*=\\s*(\\d+)`, 'mi'))?.[1]);
+      }, [file, key]);
+      const light = async (name, before = () => {}) => {
+        const page = await context.newPage();
+        page.problems = [];
+        page.on('pageerror', (e) => page.problems.push(String(e.stack || e)));
+        await page.goto(server.url);
+        await page.evaluate(before);
+        await page.close();
+        const race = await openPage(context, server.url, edition, undefined, query);
+        await until(race, M.DRIVE, 60000);
+        await go(race);
+        await race.evaluate(() => a2racer2.engine.pause(true));
+        const shot = await race.screenshot({ path: join(pictures, `program-${edition}-${name}.png`) });
+        const mean = await race.evaluate(async (text) => {
+          const image = await createImageBitmap(new Blob([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+          const canvas = new OffscreenCanvas(560, 200), c = canvas.getContext('2d');
+          c.drawImage(image, -200, -100);
+          const { data } = c.getImageData(0, 0, 560, 200);
+          let sum = 0;
+          for (let i = 0; i < data.length; i += 4) sum += data[i] + data[i + 1] + data[i + 2];
+          return sum / (data.length / 4) / 3;
+        }, shot.toString('base64'));
+        return { race, mean, gamma: await ini(race, 'Game.ini', 'gamma') };
+      };
+      const first = await light('light');
+      check(first.gamma === 0, `${edition}: a new player gets Light`);
+      await first.race.evaluate(() => a2racer2.engine.pause(false));
+      await first.race.click('#gear');
+      const { race } = first;
+      check(await race.waitForFunction(() => document.querySelector('#program img').naturalWidth === 270, null, { timeout: 5000 }).then(() => true, () => false), `${edition}: the picture of the settings program`);
+      await race.locator('#program').scrollIntoViewIfNeeded();
+      await race.screenshot({ path: join(pictures, `program-${edition}-panel.png`) });
+      await race.selectOption(`[data-key="${edition}:brightness"]`, 'dark');
+      for (const input of await race.locator('#program input').all()) await input.click();
+      check(await ini(race, 'Game.ini', 'gamma') === 1 && await ini(race, 'Game.ini', 'fog') === Number(edition === 'nl') && await ini(race, 'Game.ini', 'texturecopy') === 0 && await ini(race, 'Game.ini', '3dsound') === 0 && await ini(race, 'Raser.ini', edition === 'nl' ? 'SIZE' : 'MOVIES') === 0, `${edition}: the choices are in the game's files`);
+      check(await race.evaluate(() => a2racer2.settings.get('mute') && document.querySelectorAll('[data-key=mute]:checked').length === 2), `${edition}: No sound is the sound switch`);
+      await race.close();
+      const dark = await light('dark');
+      check(dark.mean < first.mean * 0.9, `${edition}: Dark is darker: ${dark.mean.toFixed(0)} against ${first.mean.toFixed(0)}`);
+      await dark.race.click('#gear');
+      await dark.race.click('#program-default');
+      check(await ini(dark.race, 'Game.ini', 'gamma') === 0 && await ini(dark.race, 'Game.ini', 'fog') === Number(edition === 'de') && !(await dark.race.evaluate(() => a2racer2.settings.get('mute'))), `${edition}: Defaults puts them back`);
+      await dark.race.close();
+      const fog = await light('fog', edition === 'nl' ? () => { const s = JSON.parse(localStorage.getItem('a2racer2:settings')); s['nl:fog'] = true; localStorage.setItem('a2racer2:settings', JSON.stringify(s)); } : () => { const s = JSON.parse(localStorage.getItem('a2racer2:settings')); s['de:fog'] = false; localStorage.setItem('a2racer2:settings', JSON.stringify(s)); });
+      check(Math.abs(fog.mean - first.mean) > 0.5, `${edition}: fog shows: ${fog.mean.toFixed(1)} against ${first.mean.toFixed(1)}`);
+      await fog.race.close();
+      const old = await light('from-1.0.0', () => { for (const e of ['nl', 'de']) { const files = JSON.parse(localStorage.getItem(`a2racer2:save:${e}`) || '{}'); if (files['Game.ini']) files['Game.ini'] = btoa(atob(files['Game.ini']).replace(/gamma=0/, 'gamma=1')); localStorage.setItem(`a2racer2:save:${e}`, JSON.stringify(files)); } localStorage.setItem('a2racer2:settings', JSON.stringify({ volume: 40 })); });
+      check(old.gamma === 0 && Math.abs(old.mean - first.mean) < first.mean * 0.1 && await old.race.evaluate(() => a2racer2.settings.get('volume') === 40), `${edition}: a player of 1.0.0 gets Light too and keeps the rest`);
+      pages.push(old.race);
+    }));
+    return pages;
+  },
+
   async developer(check) {
     const context = await browser.newContext({ viewport: { width: 1000, height: 640 }, locale: 'nl-NL' });
     const page = await open(context, 'nl');

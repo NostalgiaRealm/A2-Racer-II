@@ -1,4 +1,6 @@
 // What the player chose in the port's own settings. The game's own options are in its profile.
+import { BRIGHTNESS, PROGRAM_DEFAULTS } from './program.js';
+
 export const SCALE_MIN = 25;
 export const SCALE_MAX = 500;
 export const SCALE_STEP = 25; // 20 stops
@@ -9,6 +11,7 @@ const KEY = 'a2racer2:settings';
 const DEFAULTS = {
   resolution: 'auto', scale: 100, msaa: 0, fps: false, fullscreen: false,
   volume: 100, mute: false, touch: 'auto', deadzone: 15, skipButton: true, vibration: true, developer: false, edition: null,
+  ...PROGRAM_DEFAULTS,
 };
 
 /** GPU memory for the picture's own buffers: more could make the browser drop the whole context. */
@@ -23,6 +26,8 @@ const isValid = {
   touch: (v) => ['auto', 'on', 'off'].includes(v),
   volume: (v) => v >= 0 && v <= 100,
   deadzone: (v) => v >= 0 && v <= 50,
+  'nl:brightness': (v) => BRIGHTNESS.includes(v),
+  'de:brightness': (v) => BRIGHTNESS.includes(v),
 };
 
 export class Settings {

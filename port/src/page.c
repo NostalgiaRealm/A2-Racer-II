@@ -52,6 +52,7 @@ EMSCRIPTEN_KEEPALIVE int a2_page_force(void)
     return f;
 }
 EMSCRIPTEN_KEEPALIVE void a2_page_guide(void) { the_page.guide = 1; }
+EMSCRIPTEN_KEEPALIVE void a2_page_say(int what) { the_page.say = 1 + what; }
 EMSCRIPTEN_KEEPALIVE float *a2_page_car(void) { return the_page.car; }
 EMSCRIPTEN_KEEPALIVE void a2_page_room(int corner, float x, float y)
 {
