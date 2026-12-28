@@ -1,6 +1,7 @@
 /* Fixed-function OpenGL on WebGL 2: see GL/gl.h. Vertices between glBegin and
  * glEnd are transformed here and gathered, so that a run of sprites or letters
  * with the same texture is one draw call. */
+#include <emscripten.h>
 #include <GLES3/gl3.h>
 #include <math.h>
 #include <stdint.h>
@@ -607,9 +608,9 @@ int ff_max_size(void)
     glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &b);
     return a < b ? a : b;
 }
-int ff_samples(void) { return scene.samples; }
+EMSCRIPTEN_KEEPALIVE int ff_samples(void) { return scene.samples; }
 int ff_draws(void) { return last_draws; }
-void ff_picture(int w, int h, int samples) { want.w = w; want.h = h; want.samples = samples; }
+EMSCRIPTEN_KEEPALIVE void ff_picture(int w, int h, int samples) { want.w = w; want.h = h; want.samples = samples; }
 
 static void free_scene(void)
 {

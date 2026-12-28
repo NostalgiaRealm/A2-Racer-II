@@ -97,8 +97,16 @@ void a2_sky_draw(const a2_sky *s, float yaw_deg, float heading, unsigned horizon
     u0 -= floorf(u0);
     float du = SKY_WINDOW;
 
-    /* Band height: the original's screen_h - screen_h/3. */
-    float band = (float)h - (float)h / 3.0f;
+    /* Band height: the original's screen_h - screen_h/3.  A window narrower
+     * than 4:3 has the 4:3 picture across its middle (a2_page_view), and more
+     * sky above it: the band still ends at the same place, and shows less of
+     * the width so that the clouds keep their shape. */
+    float full = (float)h, tall = 1.0f;
+    if ((float)w < (float)h * 4.0f / 3.0f)
+        full = (float)w * 0.75f;
+    float band = (float)h * 0.5f + full / 6.0f, split = (float)h * 0.5f - full / 6.0f;
+    if (full < (float)h)
+        tall = s->still ? split / (full / 3.0f) : band / (full * 2.0f / 3.0f);
     if (s->still) {
         /* 0x41914d..0x4191a3: u = 1 - (heading & [0x49b018]) / [0x49b014]
          * .. + 0.15.  Those are the sine table's mask and size, 0x3ff / 1024
@@ -107,6 +115,8 @@ void a2_sky_draw(const a2_sky *s, float yaw_deg, float heading, unsigned horizon
         u0 = 1.0f - (float)((int)heading & 0xfff) / 4096.0f;
         du = 0.15f;
     }
+    u0 += (du - du / tall) * 0.5f;
+    du /= tall;
 
     glMatrixMode(GL_PROJECTION);
     glPushMatrix();
@@ -131,7 +141,6 @@ void a2_sky_draw(const a2_sky *s, float yaw_deg, float heading, unsigned horizon
     if (s->still) {
         /* the two quads of 0x418ab0: white at the top and bottom edges, the
          * horizon tint along the split a third of the way down, modulated */
-        float split = (float)h / 3.0f;
         float hr = (float)((horizon >> 16) & 0xff) / 255.0f, hg = (float)((horizon >> 8) & 0xff) / 255.0f,
               hb = (float)(horizon & 0xff) / 255.0f;
         const float ys[3] = {0.0f, split, (float)h}, vs[3] = {0.0f, 1.0f / 3.0f, 1.0f};

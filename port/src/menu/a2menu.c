@@ -19,6 +19,7 @@
 #include "msmacker.h"
 
 #include "../a2_io.h"
+#include "../page.h"
 
 #include <SDL.h>
 #include <stdio.h>
@@ -205,6 +206,7 @@ static void play_video(const menu *m, screen *scr, const char *name)
         if (dev)
             SDL_PauseAudioDevice(dev, 0);
     }
+    the_page.mode = PAGE_FILM;
     static uint8_t rgba[M_W * M_H * 4];
     int w = smk_width(v), h = smk_height(v), scale = full ? 2 : 1;
     int ox = (M_W - w * scale) / 2, oy = (M_H - h * scale) / 2;
@@ -258,6 +260,7 @@ static void play_video(const menu *m, screen *scr, const char *name)
     a2_host_film_close();
 #endif
     free(data);
+    the_page.mode = PAGE_WAIT;
 }
 
 /* Run the race and wait for it, as a2_II.exe does with spel.dat. */
@@ -269,7 +272,7 @@ static int autopilot; /* --autopilot: tests drive a career through the menus */
 static int run_race(const menu *m)
 {
     char stage[32];
-    snprintf(stage, sizeof stage, "etappe%d", m_slot_int(&m->career, M_SLOT_ETAPPE));
+    snprintf(stage, sizeof stage, "etappe%d", the_page.stage = m_slot_int(&m->career, M_SLOT_ETAPPE));
     fprintf(stderr, "menu: starting the race %s %s\n", m->datadir, stage);
     char *argv[] = {"a2view", (char *)m->datadir, stage, "--game", autopilot ? "--autopilot" : NULL, NULL};
     int r = a2view_main(autopilot ? 5 : 4, argv);
@@ -313,6 +316,10 @@ static int career_won(menu *m)
     return strncmp((const char *)m_slot_row(&m->career, 0, 0) + 1, m_slot_name(&m->career), 9) == 0;
 }
 
+#ifdef A2_WEB
+int a2menu_main(int argc, char **argv); /* page.c has the main() that calls it */
+#define main a2menu_main
+#endif
 int main(int argc, char **argv)
 {
     int slide_step = -1;
@@ -325,6 +332,7 @@ int main(int argc, char **argv)
     const char *shot_screen = NULL, *shot_path = NULL;
     int clicks[16][2], nclicks = 0; /* --click x y: replayed before a --shot */
     int no_intro = 0, first = 1, list = 1;
+    const char *film = NULL;
     static char race_default[1024];
     snprintf(race_default, sizeof race_default, "%s", argv[0]);
     char *slash = strrchr(race_default, '/');
@@ -350,6 +358,8 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "--no-intro") == 0) {
             no_intro = 1;
 #ifdef A2_WEB
+        } else if (strcmp(argv[i], "--film") == 0 && i + 1 < argc) {
+            film = argv[++i]; /* only this one */
         } else if (strcmp(argv[i], "--autopilot") == 0) {
             autopilot = 1;
 #endif
@@ -418,6 +428,10 @@ int main(int argc, char **argv)
         SDL_ShowCursor(SDL_DISABLE);
         SDL_StopTextInput();
         /* \FIRST: the shell starts the menu with it once, and the intro plays */
+        if (film) {
+            play_video(&m, &scr, film);
+            return 0;
+        }
         if (first && !no_intro)
             play_video(&m, &scr, "intro");
         first = 0;
@@ -497,6 +511,8 @@ int main(int argc, char **argv)
                 m_ui_enter(&m, m.next_screen);
                 m.next_screen = -1;
             }
+            the_page.stage = m_slot_int(&m.career, M_SLOT_ETAPPE) % m_stages();
+            the_page.mode = m.screen == SCR_NEWPLAYER && m.np_name_slot >= 0 && !m.req.active ? PAGE_NAME : PAGE_MENU;
             m_ui_draw(&m, &canvas, 1);
             m_to_rgba(&canvas, m.a.pal, rgba);
             screen_show(&scr, rgba);
@@ -504,6 +520,7 @@ int main(int argc, char **argv)
         }
         if (m.quit)
             play_video(&m, &scr, "exit"); /* the menu returned 0xff (0x409bbe) */
+        the_page.mode = PAGE_WAIT;
         screen_close(&scr);
         SDL_DestroyWindow(win);
         m_audio_close(m.audio); /* the race has the sound device to itself */

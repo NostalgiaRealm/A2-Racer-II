@@ -57,6 +57,16 @@ export class Files {
     }));
   }
 
+  /** How much of what is being loaded is here, 0..1. */
+  part() {
+    const busy = [...this.packs].filter(([, pack]) => !(pack instanceof Uint8Array)).map(([i]) => i);
+    if (!busy.length) this.wave = null;
+    this.wave = new Set([...(this.wave || []), ...busy]);
+    const sum = (list) => list.reduce((n, i) => n + this.manifest.packs[i].size, 0);
+    const all = sum([...this.wave]);
+    return all ? 1 - sum(busy) / all : 0;
+  }
+
   /** Lets go of what only these groups have. The browser's cache keeps it. */
   drop(names, keep) {
     const kept = new Set(keep.flatMap((name) => this.manifest.groups[name] || []));

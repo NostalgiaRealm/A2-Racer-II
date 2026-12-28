@@ -55,6 +55,7 @@ if(SDL2_FOUND AND OPENGL_FOUND)
     src/sky.c
     src/trackinfo.c
     src/results.c
+    src/page.c
     src/sprites.c
     src/cops.c
     src/traffic.c

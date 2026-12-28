@@ -1,0 +1,30 @@
+{
+  "name": "a2racer2-port",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser and desktop port of A2 Racer II and Autobahn Raser, extended from their decompiled source",
+  "main": "electron/main.mjs",
+  "desktopName": "a2racer2.desktop",
+  "author": "NostalgiaRealm",
+  "homepage": "https://github.com/NostalgiaRealm/A2-Racer-II",
+  "license": "UNLICENSED",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "engine": "sh tools/build-engine.sh",
+    "data": "node tools/build-assets.mjs && node tools/update-game-data.mjs",
+    "build": "node tools/update-game-data.mjs --check && node tools/build-web.mjs",
+    "start": "node tools/serve.mjs dist/web",
+    "screens": "node tools/screens.mjs check docs/screens.json",
+    "desktop": "electron .",
+    "desktop:linux": "npm run build && electron-builder --linux --x64 --publish never",
+    "desktop:win": "npm run build && electron-builder --win --x64 --publish never",
+    "desktop:mac": "npm run build && electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "electron": "44.9.2",
+    "electron-builder": "26.15.3",
+    "esbuild": "0.28.2",
+    "playwright": "1.58.2"
+  }
+}

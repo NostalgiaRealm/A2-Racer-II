@@ -28,3 +28,38 @@ export function letterCode(text) {
   const code = [...text].length === 1 ? text.codePointAt(0) : 0;
   return (code >= 32 && code < 127) || (code >= 160 && code < 256) ? code : 0;
 }
+
+/** What a key press does: the codes of the browser go to key(code, down, typed), letters to letter(code). */
+export class Keyboard {
+  /** handlers: key(code, down, typed), letter(code), isTyping(), special(e): true when the page took it. */
+  constructor(target, handlers) {
+    this.held = new Map();
+    target.addEventListener('keydown', (e) => {
+      if (handlers.special(e)) {
+        e.preventDefault();
+        return;
+      }
+      const typing = handlers.isTyping();
+      if (typing && e.key && [...e.key].length === 1 && !e.ctrlKey && !e.metaKey) {
+        const code = letterCode(e.key);
+        if (code) handlers.letter(code);
+        e.preventDefault();
+        return;
+      }
+      if (!sdlKey(e.code) || e.metaKey) return;
+      e.preventDefault();
+      if (e.repeat && !(typing && e.code === 'Backspace')) return;
+      this.held.set(e.code, e.key);
+      handlers.key(e.code, true, e.key);
+    });
+    target.addEventListener('keyup', (e) => {
+      if (!this.held.has(e.code)) return;
+      const typed = this.held.get(e.code);
+      this.held.delete(e.code);
+      e.preventDefault();
+      handlers.key(e.code, false, typed);
+    });
+  }
+
+  clear() { this.held.clear(); }
+}

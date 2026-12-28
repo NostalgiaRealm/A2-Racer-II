@@ -34,6 +34,7 @@
 #include "drive.h"
 #include "smoke.h"
 #include "skid.h"
+#include "page.h"
 #include "paths.h"
 #include "render.h"
 #include "font.h"
@@ -622,10 +623,8 @@ static void set_projection(int w, int h)
     /* The world is huge (chunks are 128 units apart), so the far plane is
      * generous.  (0x49B014, once read as a focal constant of 1024, is the sine
      * table's size; see discoveries.md.) */
-    float aspect = h ? (float)w / (float)h : 1.0f;
-    float fov = view_fov, znear = 1.0f, zfar = 60000.0f;
-    float top = znear * tanf(fov * (float)M_PI / 360.0f);
-    float right = top * aspect;
+    float fov = view_fov, znear = 1.0f, zfar = 60000.0f, right, top;
+    a2_page_view(w, h, znear * tanf(fov * (float)M_PI / 360.0f), &right, &top);
     glFrustum(-right, right, -top, top, znear, zfar);
     /* The original is Direct3D: left-handed, its screen right the car's
      * lateral axis (cos psi, sin psi).  This camera's right, forward x up, is
@@ -1929,21 +1928,25 @@ int main(int argc, char **argv)
     int show_hud = 1;
     int running = 1, mouse_captured = 0, frames = 0, over_frames = 0;
     if (game_mode) {
-        /* loaded: the full bar and, a port addition, wait for Enter */
-        int waiting = 1;
+        /* loaded: the full bar. The original drives off at once; the map stays
+         * for a moment here, as loading took longer then, or until a key. */
         Uint32 t0 = SDL_GetTicks();
-        while (waiting && running) {
-            int blink = ((SDL_GetTicks() - t0) / 500) % 2 == 0;
-            load_screen(&lscr, win, &rcs, wait_name, 1.0f, hud, fnt_label,
-                        blink && !ar ? "DRUK OP ENTER OM DE RACE TE STARTEN" : NULL);
+        while (running && SDL_GetTicks() - t0 < (drive_test || autopilot ? 200u : 2200u)) {
+            load_screen(&lscr, win, &rcs, wait_name, 1.0f, hud, fnt_label, NULL);
             SDL_Event ev;
+            int key = 0;
             while (SDL_PollEvent(&ev)) {
                 if (ev.type == SDL_QUIT)
                     running = 0;
-                else if (ev.type == SDL_KEYDOWN && (ev.key.keysym.sym == SDLK_RETURN ||
-                                                    ev.key.keysym.sym == SDLK_KP_ENTER))
-                    waiting = 0;
+                else if (ev.type == SDL_MOUSEBUTTONDOWN ||
+                         (ev.type == SDL_KEYDOWN && (ev.key.keysym.sym == SDLK_RETURN ||
+                                                     ev.key.keysym.sym == SDLK_KP_ENTER ||
+                                                     ev.key.keysym.sym == SDLK_SPACE ||
+                                                     ev.key.keysym.sym == SDLK_ESCAPE)))
+                    key = 1;
             }
+            if (key)
+                break;
             SDL_Delay(15);
         }
         if (lscr.tex)
@@ -4368,10 +4371,11 @@ int main(int argc, char **argv)
                 if (!ar->hud_off) {
                     if (radar.scene != scene)
                         radar_build(&radar, scene, radar_road);
-                    float k = win_h / 480.0f;
+                    a2_layout l = a2_page_layout(win_w, win_h);
                     hud_radar(&radar, scene, hud, racers, cops,
-                              a2_scene_nearest_chunk(scene, car.x, car.z), 30.0f * k,
-                              win_h - 119.0f * k, 0.7f * k, cam.yaw);
+                              a2_scene_nearest_chunk(scene, car.x, car.z),
+                              (l.blx + (l.w < 640.0f ? 8.0f : 30.0f)) * l.k,
+                              (l.bly - 119.0f) * l.k, 0.7f * l.k, cam.yaw);
                 }
             } else if (font || fnt_label) {
                 /* The layout follows the original's (data/captures/hud.png), and every number
@@ -4404,29 +4408,30 @@ int main(int argc, char **argv)
                  * whole panel (311 / 313 top right, 312 bottom right, 412 the
                  * checkpoint); 425-427 are the lores pieces. */
                 char line[64], val[64];
-                float s = win_h / 600.0f;
-                float right = win_w - 16.0f * s;
+                a2_layout lay = a2_page_layout(win_w, win_h);
+                float s = lay.k * 0.8f;
+                float right = lay.trx * lay.k - 16.0f * s;
                 float rval = right - 8.0f * s; /* the numbers stop short of the labels */
                 /* The viewport the measurements come from is 607 of the art's
                  * pixels tall, so the bottom group hangs off that. */
-                float bot = win_h;
+                float bot = lay.bry * lay.k;
                 /* The brackets are whole RC.IMG panels drawn 1:1 at 640x480
                  * (0x41c0f0, mode 0: no anchor) at the hires element positions
                  * 0x41b860 fills in at run time; here kept to the right edge. */
-                float k640 = win_h / 480.0f, ox640 = win_w - 640.0f * k640;
+                float k640 = lay.k, ox640 = (lay.trx - 640.0f) * k640, oy640 = lay.try_ * k640;
                 /* The text is 1:1 at 640x480 too: the glyph loop 0x46a180
                  * blits each glyph unscaled and advances by its width plus the
                  * font's spacing (a2_font_set_spacing), which is what makes it
                  * narrower than the art. */
                 float lsc = k640;
                 float lh = fnt_label ? a2_font_height(fnt_label, lsc) : 17.0f * s;
-#define HUD_PANEL(idx, px, py) a2_sprite_draw(hud, (idx), ox640 + (px) * k640, (py) * k640, k640)
+#define HUD_PANEL(idx, px, py) a2_sprite_draw(hud, (idx), ox640 + (px) * k640, oy640 + (py) * k640, k640)
 /* Text drawn top-left at a hires element (0x41bfc0 mode 0), the 640x480
  * coordinates 0x41b860 writes and the running game was read back with. */
 #define HUD_AT(fnt, txt, ex, ey)                                                                   \
     do {                                                                                           \
         if (fnt)                                                                                   \
-            a2_font_draw((fnt), (txt), ox640 + (ex) * k640, (ey) * k640, lsc);                     \
+            a2_font_draw((fnt), (txt), ox640 + (ex) * k640, oy640 + (ey) * k640, lsc);                     \
     } while (0)
 
 /* Labels and values are both right-aligned to the same edge; the label macro
@@ -4504,18 +4509,20 @@ int main(int argc, char **argv)
                          * x less half the width, y less half the height of the
                          * font's 'A' (0x41c097: glyph table +0x30c), 17 in
                          * olfnt01 and none in olfnt02, which has no letters */
-                        float cx = win_w * 0.5f;
-                        a2_sprite_draw(hud, 412, cx - 85.0f * k640, 15.0f * k640, k640);
+                        /* a tall window has no room for it in the middle */
+                        float cx = lay.w < 640.0f ? (lay.tlx + 95.0f) * k640 : win_w * 0.5f;
+                        float cy = lay.w < 640.0f ? lay.tly * k640 : 0.0f;
+                        a2_sprite_draw(hud, 412, cx - 85.0f * k640, cy + 15.0f * k640, k640);
                         snprintf(line, sizeof line, "%02d:%02d:%d", (int)(time_left / 60.0f),
                                  ((int)time_left) % 60,
                                  (int)((time_left - (int)time_left) * 10.0f));
                         if (fnt_label && fnt_time) {
                             a2_font_draw(fnt_label, "CHECKPOINT",
                                          cx - 0.5f * a2_font_text_width(fnt_label, "CHECKPOINT", lsc),
-                                         (12.0f - 8.0f) * k640, lsc);
+                                         cy + (12.0f - 8.0f) * k640, lsc);
                             a2_font_draw(fnt_time, line,
                                          cx - 0.5f * a2_font_text_width(fnt_time, line, lsc),
-                                         24.0f * k640, lsc);
+                                         cy + 24.0f * k640, lsc);
                         }
                     }
 
@@ -4563,7 +4570,9 @@ int main(int argc, char **argv)
                      * (capture px x 1.25; the original draws olfnt01 at 0.8 at
                      * 640x480), up from the bottom and in from the right. --- */
                     float save_right_b = right;
-                    right = win_w - 11.25f * s; /* the labels' right edge, x = 631 */
+                    right = lay.brx * k640 - 11.25f * s; /* the labels' right edge, x = 631 */
+                    ox640 = (lay.brx - 640.0f) * k640;
+                    oy640 = (lay.bry - 480.0f) * k640;
                     float kmh = car.speed < 0.0f ? -car.speed * 3.6f : car.speed * 3.6f;
                     /* 0x41a535: "%03d" of |[0x4d9e34]|, which 0x425eb1 builds as
                      * (int)(v * 3.6), truncated (_ftol) */
@@ -4573,7 +4582,7 @@ int main(int argc, char **argv)
                     /* digits x 507..597, y 430..466; "km/h" 602..630 x 461..471;
                      * the bracket x 486..546, y 422..443 */
                     if (fnt_speed)
-                        a2_font_draw(fnt_speed, line, ox640 + 505.0f * k640, 428.0f * k640, k640); /* 56 */
+                        a2_font_draw(fnt_speed, line, ox640 + 505.0f * k640, oy640 + 428.0f * k640, k640); /* 56 */
                     else
                         HUD_VALUE(fnt_speed, line, bot - 65.0f * s);
                     /* element 52, anim 11 = sprite 312 at (484, 340): both bar
@@ -4624,7 +4633,7 @@ int main(int argc, char **argv)
                             /* 431, the all-dark bar, backs both: the frame carries a
                              * placeholder fill of its own and the chevrons are
                              * transparent between the arrows. */
-                            float fx = ox640 + fill_xy[b][0] * k640, fy = fill_xy[b][1] * k640;
+                            float fx = ox640 + fill_xy[b][0] * k640, fy = oy640 + fill_xy[b][1] * k640;
                             a2_sprite_draw_sub(hud, 431, 0, 0, 91, 8, fx, fy, fill_w, fill_h);
                             a2_sprite_draw_sub(hud, is_turbo ? chevron[step] : solid[step], 0, 0, 91, 8,
                                                fx, fy, fill_w, fill_h);
@@ -4649,10 +4658,10 @@ int main(int argc, char **argv)
                          * corner (30, 361) and is 0.7 of its 128 pixels: an
                          * 89.6-pixel square centred on (74.8, 405.8), where the
                          * captures put the player's dot */
-                        float k = win_h / 480.0f;
                         hud_radar(&radar, scene, hud, racers, cops,
-                                  a2_scene_nearest_chunk(scene, car.x, car.z), 30.0f * k,
-                                  win_h - 119.0f * k, 0.7f * k, cam.yaw);
+                                  a2_scene_nearest_chunk(scene, car.x, car.z),
+                                  (lay.blx + (lay.w < 640.0f ? 8.0f : 30.0f)) * lay.k,
+                                  (lay.bly - 119.0f) * lay.k, 0.7f * lay.k, cam.yaw);
                     }
                 }
 
@@ -4712,7 +4721,9 @@ int main(int argc, char **argv)
                             [49] = "EERSTE WAARSCHUWING", [50] = "LAATSTE WAARSCHUWING",
                             [51] = "RADAR BONUS"};
                         const char *txt = a2_lang_get(lang, banner_id, fb[banner_id]);
-                        float sc = win_h / 480.0f, py = sc; /* olfnt01 1:1 at 640x480, centred on (320, 80) */
+                        /* olfnt01 1:1 at 640x480, centred on (320, 80); a tall window
+                         * has the instruments there, so it comes under them */
+                        float sc = lay.k, py = lay.w < 640.0f ? 3.3f * sc : sc;
                         a2_font_draw(fnt_label, txt,
                                      win_w * 0.5f - a2_font_text_width(fnt_label, txt, sc) * 0.5f,
                                      80.0f * py - a2_font_height(fnt_label, sc) * 0.5f, sc);
@@ -4725,10 +4736,10 @@ int main(int argc, char **argv)
                      * or 27-29 (EINDE) centred at elements 35, 36 and 37,
                      * (320, 170 / 220 / 246), in fonts 10 and 6; mode 1
                      * centres on the 'A' height, 17 and 15 */
-                    float k6 = win_h / 480.0f, cx6 = win_w * 0.5f;
+                    float k6 = lay.ck, cx6 = win_w * 0.5f, cy6 = lay.cy;
                     int bw = 345, bh = 139;
                     a2_sprite_size(hud, 307, &bw, &bh);
-                    a2_sprite_draw(hud, 307, cx6 - bw * 0.5f * k6, (240.0f - bh * 0.5f) * k6, k6);
+                    a2_sprite_draw(hud, 307, cx6 - bw * 0.5f * k6, cy6 + (240.0f - bh * 0.5f) * k6, k6);
                     static const char *const fbp[3] = {"PAUZE", "DRUK OP EEN TOETS OM DE",
                                                        "RACE TE VERVOLGEN."};
                     static const char *const fbq[3] = {"EINDE", "WEET JE ZEKER DAT JE DE",
@@ -4739,7 +4750,7 @@ int main(int argc, char **argv)
                         const char *txt = a2_lang_get(lang, (halt == 1 ? 24 : 27) + r,
                                                       halt == 1 ? fbp[r] : fbq[r]);
                         a2_font_draw(f, txt, cx6 - 0.5f * a2_font_text_width(f, txt, k6),
-                                     ly[r] * k6, k6);
+                                     cy6 + ly[r] * k6, k6);
                     }
                 }
 
@@ -4748,7 +4759,9 @@ int main(int argc, char **argv)
                     if (now - extra_lit_ms > 2000) {
                         extra_lit = 0;
                     } else if ((now / 100) & 1) {
-                        float sc = win_h / 480.0f, py = sc; /* olfnt01 1:1 at 640x480, centred on (320, 80) */
+                        /* olfnt01 1:1 at 640x480, centred on (320, 80); a tall window
+                         * has the instruments there, so it comes under them */
+                        float sc = lay.k, py = lay.w < 640.0f ? 3.3f * sc : sc;
                         const char *txt = "EXTRA TIJD";
                         a2_font_draw(fnt_label, txt,
                                      win_w * 0.5f - a2_font_text_width(fnt_label, txt, sc) * 0.5f,
@@ -4767,7 +4780,7 @@ int main(int argc, char **argv)
                  * from the right (x = W - s (W - cx)) and odd rows from the
                  * left (x = -w + s (cx + w)), meeting at the centre cx. */
                 if (arrested && game_over_msg && fnt_fin_title && over_since) {
-                    float k = win_h / 480.0f, W = win_w / k;
+                    float k = lay.ck, W = win_w / k, oy = lay.cy;
                     float t = drive_test ? (float)over_frames / 30.0f
                                          : (SDL_GetTicks() - over_since) / 1000.0f;
                     const char *fb = game_over_msg == 40   ? "TOTAL LOSS"
@@ -4784,18 +4797,18 @@ int main(int argc, char **argv)
                         float w = a2_font_text_width(fnt_fin_title, line_txt[n], 1.0f);
                         float cx = (W - w) * 0.5f;
                         if (u >= 1.0f) {
-                            a2_font_draw(fnt_fin_title, line_txt[n], cx * k, top[n] * k, k);
+                            a2_font_draw(fnt_fin_title, line_txt[n], cx * k, oy + top[n] * k, k);
                             continue;
                         }
                         float sn = sinf(u * (float)M_PI * 0.5f);
                         glEnable(GL_SCISSOR_TEST);
                         for (int r = 0; r < th; r++) {
                             float x = (r & 1) ? -w + sn * (cx + w) : W - sn * (W - cx);
-                            int y0 = (int)floorf((top[n] + r) * k), y1 = (int)floorf((top[n] + r + 1) * k);
+                            int y0 = (int)floorf(oy + (top[n] + r) * k), y1 = (int)floorf(oy + (top[n] + r + 1) * k);
                             if (y1 <= y0)
                                 continue;
                             glScissor(0, win_h - y1, win_w, y1 - y0);
-                            a2_font_draw(fnt_fin_title, line_txt[n], x * k, top[n] * k, k);
+                            a2_font_draw(fnt_fin_title, line_txt[n], x * k, oy + top[n] * k, k);
                         }
                         glDisable(GL_SCISSOR_TEST);
                     }
@@ -4816,11 +4829,11 @@ int main(int argc, char **argv)
                 float fin_t = drive_test ? (float)over_frames / 30.0f
                                          : (SDL_GetTicks() - over_since) / 1000.0f;
                 if (finished && hud && over_since && fin_t >= 1.5f) {
-                    float k = win_h / 480.0f, ox = (win_w - 640.0f * k) * 0.5f;
+                    float k = lay.ck, ox = lay.cx, oy = lay.cy;
 #define FIN_TEXT(fnt, txt, ex, ey)                                                                 \
     do {                                                                                           \
         if (fnt)                                                                                   \
-            a2_font_draw((fnt), (txt), ox + (ex) * k, (ey) * k, k);                                \
+            a2_font_draw((fnt), (txt), ox + (ex) * k, oy + (ey) * k, k);                                \
     } while (0)
 #define FIN_TIME(ms, ex, ey)                                                                       \
     do {                                                                                           \
@@ -4828,12 +4841,12 @@ int main(int argc, char **argv)
         snprintf(line, sizeof line, "%02d:%02d:%d", t_ / 60, t_ % 60, ((ms) / 100) % 10);          \
         FIN_TEXT(fnt_fin_value, line, ex, ey);                                                     \
     } while (0)
-                    a2_sprite_draw(hud, circuit ? 314 : 319, ox + 49.0f * k, 46.0f * k, k);
+                    a2_sprite_draw(hud, circuit ? 314 : 319, ox + 49.0f * k, oy + 46.0f * k, k);
                     static const int badge[4] = { 317, 316, 315, 318 };
                     int place = save.position < 0 ? 0 : save.position > 3 ? 3 : save.position;
                     int bax = 0, bay = 0;
                     a2_sprite_anchor(hud, badge[place], &bax, &bay);
-                    a2_sprite_draw(hud, badge[place], ox + (494.0f - bax) * k, (83.0f - bay) * k, k);
+                    a2_sprite_draw(hud, badge[place], ox + (494.0f - bax) * k, oy + (83.0f - bay) * k, k);
                     FIN_TEXT(fnt_fin_title, a2_lang_get(lang, 17, "GEFINISHT"), 68, 78);
                     int radar = radar_knocked * 2000;
                     if (circuit) {
@@ -4886,6 +4899,8 @@ int main(int argc, char **argv)
             }
             a2_sprites_end();
         }
+        the_page.mode = halt == 1 ? PAGE_PAUSE : halt == 2 ? PAGE_QUESTION
+                        : over_since || finished || arrested ? PAGE_OVER : PAGE_DRIVE;
         SDL_GL_SwapWindow(win);
     A2_YIELD();
 
@@ -4918,6 +4933,7 @@ int main(int argc, char **argv)
         }
     }
 
+    the_page.mode = PAGE_WAIT;
     /* deinit_game (0x421af0) saves before tearing anything down. */
     if (saving) {
         a2_racer_result rr[3];

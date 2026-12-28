@@ -4,15 +4,16 @@ import { Audio } from './audio.js';
 import { Files } from './files.js';
 
 const DATA = '/data';
+export const MODE = { WAIT: 0, MENU: 1, NAME: 2, FILM: 3, DRIVE: 4, PAUSE: 5, QUESTION: 6, OVER: 7 }; // port/src/page.h
 
 export class Engine {
   /**
    * canvas; urls: { script, wasm, speaker, data: the folder of the packs }; manifest of the edition;
    * saves: { name: bytes } written before; onsave(files) after the game wrote something;
-   * onwait(on): the player waits for a download.
+   * onwait(on): the player waits for a download; onfail(error): it failed, resolves when to ask again.
    */
-  constructor({ canvas, urls, manifest, saves = {}, onsave = () => {}, onwait = () => {}, onframe = () => {} }) {
-    Object.assign(this, { canvas, urls, saves, onsave, onwait, onframe });
+  constructor({ canvas, urls, manifest, saves = {}, onsave = () => {}, onwait = () => {}, onfail = () => new Promise((again) => { setTimeout(again, 3000); }), onframe = () => {} }) {
+    Object.assign(this, { canvas, urls, saves, onsave, onwait, onfail, onframe });
     this.files = new Files(manifest, urls.data);
     this.paused = false;
     this.time = 0;       // of the game, ms
@@ -50,8 +51,15 @@ export class Engine {
   /** Runs until the player leaves the game. */
   run(args = []) {
     this.last = performance.now();
-    this.running = Promise.resolve(this.module.callMain([DATA, ...args]));
-    return this.running;
+    return new Promise((ended, broken) => {
+      this.ended = ended;
+      // After its first wait the program runs from the clock of the page, and what goes wrong in it
+      // comes out there.
+      const caught = (error) => { if (error instanceof WebAssembly.RuntimeError || error?.name === 'ExitStatus') broken(error); };
+      window.addEventListener('error', (e) => caught(e.error));
+      window.addEventListener('unhandledrejection', (e) => caught(e.reason));
+      this.module.callMain([DATA, ...args]);
+    });
   }
 
   log(text) {
@@ -99,6 +107,14 @@ export class Engine {
     else if (this.next) this.request();
   }
 
+  /** One picture while the game stands still, for a new size or look. */
+  redraw() {
+    if (!this.paused || !this.next) return;
+    const { next } = this;
+    this.next = null;
+    next();
+  }
+
   fileSize(path) { return this.files.size(path); }
   fileData(path) { return this.files.read(path); }
   archiveSize(path) { return this.files.archiveSize(path); }
@@ -113,7 +129,15 @@ export class Engine {
     const { time } = this;
     this.onwait(true);
     try {
-      await this.files.need(path);
+      for (;;) {
+        try {
+          await this.files.need(path);
+          break;
+        } catch (error) {
+          console.warn(String(error));
+          await this.onfail(error);
+        }
+      }
     } finally {
       this.onwait(false);
       this.time = time; // the wait is not part of the game
@@ -141,6 +165,18 @@ export class Engine {
 
   /** scancode and keycode as SDL has them: source/input/keyboard.js. */
   key(scancode, sym, down) { this.module._a2_key(scancode, sym, down ? 1 : 0); }
+  /** A file that comes in place of the game's own, for this run. */
+  put(name, text) { this.module.FS.writeFile(`${DATA}/${name}`, Uint8Array.from(text, (c) => c.charCodeAt(0) & 255)); }
+  /** Which of MODE the game is in, and what it waits for. */
+  mode() { return this.module._a2_page_mode(); }
+  stage() { return this.module._a2_page_stage(); }
+  /** How far the instruments in a corner (0 top left, 1 top right, 2 bottom left, 3 bottom right) keep from it, in pixels of the canvas. */
+  room(corner, x, y) { this.module._a2_page_room(corner, x, y); }
+  /** x, y: -1..1; buttons: 1 handbrake, 2 turbo. */
+  joystick(x, y, buttons) { this.module._a2_joystick(x, y, buttons); }
+  /** The size of the 3D picture; 0 0: the canvas's. */
+  picture(w, h, samples) { this.module._ff_picture(w, h, samples); }
+  samples() { return this.module._ff_samples(); }
   letter(code) { this.module._a2_letter(code); }
   /** In pixels of the canvas. button: 0 moved, 1 down, 2 up. */
   mouse(x, y, button) { this.module._a2_mouse(Math.round(x), Math.round(y), button); }

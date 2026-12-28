@@ -1,12 +1,14 @@
 {
   "nl": {
-    "title": "A2 Racer II",
+    "title": "A2 Racer II", "language": "nl", "label": "Nederland",
     "folder": "work/disc/nl-a/data",
-    "stages": 7
+    "cameras": [1, 2, 4], "lookBack": true, "tweak": true,
+    "stages": ["Amsterdam", "Amsterdam – Den Haag", "Den Haag", "Den Haag – Rotterdam", "Rotterdam", "Rotterdam – Amsterdam", "Amsterdam"]
   },
   "de": {
-    "title": "Autobahn Raser",
+    "title": "Autobahn Raser", "language": "de", "label": "Deutschland",
     "folder": "work/data-abr14",
-    "stages": 9
+    "cameras": [1, 2, 3, 4], "lookBack": false, "tweak": false,
+    "stages": ["Berlin", "Berlin – Hamburg", "Hamburg", "Hamburg – Köln", "Köln", "Köln – München", "München", "München – Berlin", "Berlin"]
   }
 }

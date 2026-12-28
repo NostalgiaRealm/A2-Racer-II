@@ -17,5 +17,6 @@ addToLibrary({
   a2_host_film_open: (path) => Module.host.filmOpen(UTF8ToString(path)),
   a2_host_film_read: (to) => Module.host.filmRead((chunk, at) => HEAPU8.set(chunk, to + at)),
   a2_host_film_have: () => Module.host.filmHave(),
+  a2_host_ended: () => Module.host.ended(),
   a2_host_film_close: () => Module.host.filmClose(),
 });

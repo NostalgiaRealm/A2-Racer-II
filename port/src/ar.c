@@ -1,6 +1,7 @@
 #include "ar.h"
 
 #include "a2_io.h"
+#include "page.h"
 
 #include <GL/gl.h>
 #include <math.h>
@@ -645,46 +646,46 @@ void a2_ar_hud(const a2_ar *ar, int w, int h, const a2_drive *d, int damage, flo
         {"POLIZEI", "STRAFE: DM %d"}, {"POLIZEI", "STRAFE: DM %d"},
         {"STRA\337ENWACHT", "TOTALSCHADEN"}, {"STRA\337ENWACHT", "KEIN BENZIN MEHR"}};
     char s[64], s2[64];
-    K = h / 480.0f;
-    W = w / K;
-    float R = W - 640.0f, C = W * 0.5f, B = 0.0f; /* right and middle of a wide screen */
-    if (W < 640.0f) { /* a tall one keeps the full width: see the portrait layout */
-        K = w / 640.0f;
-        W = 640.0f;
-        R = 0.0f;
-        C = 320.0f;
-        B = h / K - 480.0f;
-    }
+    a2_layout l = a2_page_layout(w, h);
+    K = l.k;
+    W = l.w;
+    float R = l.brx - 640.0f, B = l.bry - 480.0f; /* bottom right */
+    float X = l.tlx, Y = l.tly, C = W * 0.5f;     /* top left */
     if (!ar->hud_off) {
         snprintf(s, sizeof s, "%03d", abs((int)(d->v_fwd * 3.6f)));
         text(ar, 0, s, R + 409, B + 391);
         pic(ar, 8, R + 557, B + 421);
         snprintf(s, sizeof s, "%02d:%02d", (int)race_time / 60 % 100, (int)race_time % 60);
-        text(ar, 1, s, R + 520, 9);
-        pic(ar, DAMAGE[ladder(damage, 15)], 8, 9);
+        text(ar, 1, s, l.trx - 120, l.try_ + 9);
+        pic(ar, DAMAGE[ladder(damage, 15)], X + 8, Y + 9);
         snprintf(s, sizeof s, "DM %06d", ar->money);
-        text(ar, 3, s, 90, 9);
+        text(ar, 3, s, X + 90, Y + 9);
         pic(ar, TURBO[ladder(ar->old.turbo, 11)], R + 406, B + 456);
         pic(ar, ar->lamp ? 89 : 88, R + 350, B + 389);
         anchored(ar, FUEL[ladder(ar->fuel, 19)], R + 380, B + 431);
         (void)cars; /* the font's figures are whole flags */
         snprintf(s, sizeof s, "%d", place);
-        text(ar, 4, s, R + 560, 50);
+        text(ar, 4, s, l.trx - 80, l.try_ + 50);
         /* 0x40d8d0's end: against the road */
         float dx, dz, a = d->heading * (6.2831853f / 4096.0f);
         if (a2_aiw_road_dir(ar->aiw, a2_scene_nearest_chunk(ar->scene, d->x, d->z), 1, &dx, &dz) &&
             -sinf(a) * dx + cosf(a) * dz < 0.0f && fmodf(race_time, 0.6f) < 0.3f)
-            mid(ar, 161, C, 120);
+            mid(ar, 161, C, W < 640.0f ? 200 : 120);
     }
     if (ar->flash_t > 0.0f)
         box(0, 0, W, h / K, -1.0f);
     if (ar->msg >= 0 && ar->mode != AR_END) {
         snprintf(s, sizeof s, MSG[ar->msg][0], ar->msg_value);
         snprintf(s2, sizeof s2, MSG[ar->msg][1], ar->msg_value);
-        box(0, 102, fmaxf(width(ar, 5, s), width(ar, 5, s2)) + 20, 58, 0x79 / 255.0f);
-        text(ar, 5, s, 8, 112);
-        text(ar, 5, s2, 8, 138);
+        box(0, Y + 102, fmaxf(width(ar, 5, s), width(ar, 5, s2)) + 20, 58, 0x79 / 255.0f);
+        text(ar, 5, s, 8, Y + 112);
+        text(ar, 5, s2, 8, Y + 138);
     }
+    /* from here the original's whole screen, in the middle */
+    K = l.ck;
+    W = w / K;
+    C = W * 0.5f;
+    Y = l.cy / K;
     if (ar->mode == AR_FINISH) {
         /* 0x47ba54 */
         static const float AT[3] = {2.0f, 4.0f, 7.5f};
@@ -698,22 +699,22 @@ void a2_ar_hud(const a2_ar *ar, int w, int h, const a2_drive *d, int damage, flo
             else
                 snprintf(s, sizeof s, "TOTALZEIT: %02d:%02d", ar->total_ms / 60000,
                          ar->total_ms / 1000 % 60);
-            text(ar, 2, s, C - width(ar, 2, s) * 0.5f, 100.0f + 100.0f * i);
+            text(ar, 2, s, C - width(ar, 2, s) * 0.5f, Y + 100.0f + 100.0f * i);
         }
     }
     if (ar->mode == AR_END) {
         /* 0x40c530's panel: elements 17..25 */
         float x = C - 320.0f;
         static const char *const L[4] = {"KASSE", "PREISGELD", "STRAFEN", "NEUE KASSE"};
-        static const float Y[4] = {120, 170, 220, 300};
+        static const float AT[4] = {120, 170, 220, 300};
         int v[4] = {ar->budget, ar->prize, ar->fines, ar->new_money};
-        pic(ar, 148, x + 64, 109);
+        pic(ar, 148, x + 64, Y + 109);
         for (int i = 0; i < 4; i++) {
-            text(ar, 2, L[i], x + 74, Y[i]);
+            text(ar, 2, L[i], x + 74, Y + AT[i]);
             snprintf(s, sizeof s, "%s%d", i == 1 ? "+" : i == 2 ? "-" : "", v[i]);
-            text(ar, 2, s, x + (i == 0 || i == 3 ? 408 : 385), Y[i]);
+            text(ar, 2, s, x + (i == 0 || i == 3 ? 408 : 385), Y + AT[i]);
         }
     }
     if (halt) /* items 32 and 33: the pause and the question */
-        mid(ar, halt == 1 ? 299 : 300, C, 200);
+        mid(ar, halt == 1 ? 299 : 300, C, Y + 200);
 }
