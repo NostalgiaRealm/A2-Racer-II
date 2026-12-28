@@ -39,6 +39,7 @@ const parts = {
     await newPlayer(page);
     await page.screenshot({ path: join(pictures, 'keys-menu.png') });
     check((await player(page, 'nl'))?.name.toLowerCase() === 'ada', `the player is ${JSON.stringify(await player(page, 'nl'))}`);
+    check(await page.evaluate(() => { const e = new KeyboardEvent('keydown', { code: 'F4', key: 'F4', altKey: true, bubbles: true, cancelable: true }); document.body.dispatchEvent(e); return !e.defaultPrevented; }), 'Alt+F4 is left to the window');
     await press(page, 'F9');
     check(!(await page.locator('#corner').isVisible()), 'F9 hides the buttons');
     await press(page, 'F9');

@@ -1,7 +1,7 @@
 # evidence.py   copies the pictures of the original and of the port into docs/evidence and writes docs/screens.json
 import json, os, shutil, sys
 from PIL import Image
-S='/home/rick/.cache/claude-tmp/claude-1000/s/863198010104/scratchpad/'
+S=os.environ.get('SHOTS','work/shots-original')+'/'
 R='/home/rick/Documents/Rebuilds/A2 Racer II (1998, PC)/'
 shutil.rmtree(R+'docs/evidence/original/screens',ignore_errors=True); shutil.rmtree(R+'docs/evidence/port/screens',ignore_errors=True)
 car=([432,128,172,100],'the turning car: another moment of its turn')

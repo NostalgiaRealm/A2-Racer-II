@@ -10,9 +10,12 @@ Guide for any AI or developer working in this folder. The specification is [docs
 |---|---|
 | `original-game-decompiled/a2racer2/` | unmodified copy of https://github.com/NL-Retro-Decomps/a2racer2, revision `a564fc11dbb10cd70ef315663e06e1a53ba2f86a`, MIT: **never edit it** |
 | `original-game-decompiled/original/`, `programs/` | the programs it does not cover (v1.03, Autobahn Raser v1.4) and their Ghidra output, made by `tools/decompile.sh` |
-| `port/` | the engine: started as that project's `port/`, extended here. `src/menu/` is menu.dat, the rest spel.dat |
-| `tools/` | builds and checks |
-| `docs/` | specification, research, later parity, screens, tables, hidden content |
+| `port/` | the engine: started as that project's `port/`, extended here. `src/menu/` is menu.dat, the rest spel.dat; `ar.c`, `drive_old.c`, `ai_old.c` are Autobahn Raser's race |
+| `source/` | the page around it: engine glue, input, settings, saves, downloads, texts |
+| `game-data/` | packed game files, compiled engine and `integrity` hashes, in git, so a build needs no disc |
+| `electron/` | the desktop program |
+| `tools/` | builds, checks, website and release scripts; `compare/` holds the scripts that photographed the originals |
+| `docs/` | specification, research, parity, screens, tables, hidden content |
 | `work/`, `build/`, `dist/`, `release/`, `toolchain/` | not in git. `work/disc/` has the unpacked discs, `work/upd/abr14/` the German update |
 
 Discs, read-only: `/mnt/Storage/Cloud/YouTube/Games/A2 Racer II (1998, PC)/` and `/mnt/Storage/Cloud/YouTube/Games/Autobahn Raser (1998, PC)/`.
@@ -21,7 +24,42 @@ Do not open issues or pull requests at the original project unless Rick asks. `g
 
 ## Build
 
-`source toolchain/emsdk/emsdk_env.sh; sh port/web/build.sh` makes `port/web/out/` (13 s, Emscripten 7.0.5).
+| command | makes |
+|---|---|
+| `source toolchain/emsdk/emsdk_env.sh; npm run engine` | `build/engine/` (Emscripten 7.0.5) |
+| `MEMORY_CHECK=1 sh tools/build-engine.sh` | `build/engine-check/`: stops at an access outside a table; use with `ENGINE=engine-check` |
+| `npm run data` | packs the discs' files and copies engine and packs to `game-data/` |
+| `npm run build` | `dist/web/` from `game-data/`; no disc or compiler needed |
+| `npm run desktop:linux`, `:win`, `:mac` | packages in `release/` |
+
+After a change of `port/`: `npm run engine`, then `node tools/update-game-data.mjs`, then `npm run build`. Never run two engine builds at once.
+
+## Checks
+
+Start everything through `quiet-audio` (Q below), never on Rick's screen. Run the first four after every change of play or page, all before a release.
+
+| command | what |
+|---|---|
+| `Q node tools/check-page.mjs chromium` (also `firefox`, `webkit`, `chrome`, `system-firefox`) | launch, keys, settings, touch, controller, developer section, F9, saves. Parts can be named: `keys settings touch controller play`; `play` drives both first stages to the finish |
+| `Q node tools/check-tracks.mjs` | every stage opens and drives, frame rate, heap; `CARS=1` every car |
+| `Q node tools/check-steps.mjs` | the same driving at 30, 60, 120 and 240 FPS, dropped pictures, pause |
+| `Q node tools/check-stuck.mjs` | no car gets stuck for good |
+| `Q node tools/screens.mjs check docs/screens.json` | original screens and behavior |
+| `Q node tools/check-rate-limit.mjs`, `check-short-answers.mjs` | refused and cut off downloads |
+| `Q node tools/check-upgrade.mjs OLD NEW` | returning player and open tab across an update; two built websites |
+| `Q node tools/benchmark.mjs` | speed |
+| `Q node tools/check-android.mjs` | Chrome on a running emulator (`ANDROID_SERIAL`) |
+| `Q node tools/check-desktop.mjs` | the Linux package |
+| `Q bash tools/check-wine.sh` | a Windows package in a new Wine prefix: pictures before input, three starts |
+| `tools/site/check-route.sh`, `tools/site/verify-live.sh` | the website's route in a container; the published game |
+
+Installed Chrome and Firefox run on the host; Firefox needs a window for WebGL, so give it its own Xvfb. On a hidden display the Linux packages need `XDG_SESSION_TYPE=x11`.
+
+## Controller
+
+Left stick or D-pad steers, RT and LT are gas and brake, A turbo (menus: click), B handbrake (menus: back), X skips a film (names: erases), Y camera, RB looks back (Dutch), Start pause, Back stop, L3 settings, R3 hides the port's buttons, right stick moves the menu pointer. Rumble follows the originals' force feedback (docs/functional-parity.md).
+
+The game draws one picture per simulation step, with a step as long as the picture took. Nothing is drawn between two steps, so the flicker check between steps does not apply. Add it if that ever changes.
 
 ## Things to know
 

@@ -1,6 +1,6 @@
 # Research, 28 December 2026
 
-State: Rick chose to extend the first project below, as a real GitHub fork (28 December 2026). The port reads v1.01, v1.03 and Autobahn Raser v1.4; the originals have not been run yet. `work/` holds unpacked images (`work/disc/<name>`, hashes in `<name>.sha`) and clones (`work/ext`).
+State: Rick chose to extend the first project below, as a real GitHub fork (28 December 2026). The port plays v1.03 and Autobahn Raser v1.4. Both originals ran in Wine for the comparison in [screens.json](screens.json). `work/` holds unpacked images (`work/disc/<name>`, hashes in `<name>.sha`) and clones (`work/ext`).
 
 ## Existing projects
 
@@ -24,12 +24,12 @@ These claims come from the projects; none was tested. In the first project v1.03
 | Autobahn Raser II, London Racer, Paris-Marseille Racing | Leave out | Later engine: no menu.dat; AR II's spel.dat has `C:\work\M25` paths, London Racer's `D:\Work\London Racer`. Autobahn Raser II is already Tour 2 of the A2 Racer III port |
 | Autobahn Raser II PS1 | Leave out, by title only | Disc not opened |
 
-## Open
+## Later findings
 
-- Resource archives (`.IND`/`.IMG`) not yet compared inside. The index is a 16-bit count, then per entry a 20-byte name and a 32-bit offset, or only the offset.
-- Both race programs contain DirectInput effect code (`di_eff.cpp`) and Game.ini lists a Sidewinder force feedback stick: check for vibration.
-- Unfinished English and German race texts in the Dutch `language.ini`: hidden content candidate.
-- Other regional names or newer patches: one web search and the German checklist only.
+- Vibration: both race programs use a DirectInput "Constant Force" effect, see [functional-parity.md](functional-parity.md#force-feedback).
+- Unfinished English and German race texts: [hidden-content.md](hidden-content.md).
+- Archives (`.IND`/`.IMG`): a 16-bit count, then per entry a 20-byte name and a 32-bit offset, or only the offset.
+- Other regional names or newer patches: one web search and a German checklist only; none found.
 
 ## Update 1.4 of Autobahn Raser
 

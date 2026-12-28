@@ -1,0 +1,46 @@
+# Parity report
+
+**No claim of full parity.** The engine is not the original program: it is C code written from the decompiled one. Rick limited the tests to a representative activity, a short run of everything else and the usual platforms.
+
+## What was tested
+
+Version 1.0.0, 28 December 2026.
+
+| what | how | result |
+|---|---|---|
+| Representative activity, both games | a new player types a name, first car, garage, first stage to the finish with the arrow keys pressed by a test program on a faster clock, result, menu, browser page closed and opened: `check-page.mjs chromium play` | pass: stage, prize and name kept |
+| Screens | 186 pictures against the running originals in Wine, `tools/screens.mjs check` | 182 compared, 4 from the code only, 0 problems; 3D race pictures and slowly darkened screens by eye |
+| Behavior | 16 cases against the originals: the save of a new player, every win in order, prizes after reopening, shop when rich and poor, sounds | the same |
+| All 16 stages | loaded and driven 40 s; most also up to ten minutes with other cars, `check-stuck.mjs` | pass, 60 FPS, no car stuck for good |
+| Endings | winner and loser film from prepared careers of both games | pass |
+| Same driving at 30, 60, 120, 240 FPS, with dropped pictures and a pause | `check-steps.mjs`, 24 runs until the first contact | within 0.5 km/h, 1.1 degrees and 0.5 m |
+| Police | the Dutch police flashes, chases and catches; the German one flashes and fines | seen in the port; a German fine was not provoked in the original |
+| Page: keys, focus, pause, settings, touch, simulated controller with vibration, developer section, F9 | `check-page.mjs` | Playwright Chromium, Firefox, WebKit; Chrome 159 all; Firefox 162 keys, settings, controller |
+| Android | emulator, Android 15, Chrome 124, real taps; portrait and landscape; saves after Chrome was closed | pass, 60 FPS |
+| Speed | `benchmark.mjs`: phone size 800×360 at 2 pixels, processor slowed 8 times | 262 FPS (NL), 375 FPS (DE); engine 64 MB |
+| Request limit | server on this computer that answers 429 or 503 after 8 requests in 4 s, with and without Retry-After | waits, says so, goes on; bytes equal the release. A cold start needs 35 requests, a race 3 more |
+| Short downloads | first or first three answers cut in half | asked again, right bytes |
+| Update of the website | stand-in 0.9.0 to 1.0.0 at the real address on this computer: returning player, open tab, clean start | saves and settings kept, 0.5 MB loaded again |
+| Desktop | Linux package; Windows installer and zip in new Wine prefixes, three cold starts each, seen before any input; name, menu, race, restart | pass |
+
+**Not tested:** real phones, real controllers and real vibration, Windows, macOS (only built), older browsers, a whole career driven by hand. The flicker test between two steps does not apply: the game makes one step for each picture.
+
+## Faults of the originals that were corrected
+
+| fault | game | now | check |
+|---|---|---|---|
+| A car between other cars and posts could not get out and showed a speed while standing still | NL | the speed follows the real movement; who can go neither forward nor back drives through cars and posts for 1.5 s | `check-stuck.mjs` |
+| On stage 4 the car stuck to the right barrier | NL | it slides on | `check-tracks.mjs` |
+| Steering and braking depended on the frame rate: angles cut to 1/4096 of a turn in every picture, brakes weaker above 40 FPS | both | small steps of fixed length | `check-steps.mjs` |
+| A player with small letters in the name lost the first stage in the totals | NL | names are compared the same way everywhere | behavior `nl-every-win` |
+| Distance of traffic sounds added with its sign | DE | real distance | |
+| Speed written as km/s | DE | km/h | screens |
+| BUDGET and SCHADE vanish after a question | both | they stay | screens |
+
+## Force feedback
+
+Both programs drive a "Constant Force" joystick through DirectInput: a hit (0x427de0) is 0.2 s at 75%, turbo and the handbrake above 3.6 m/s hold a push at the same strength. The port uses these times and strengths for the two motors. Console versions were not checked.
+
+## Downloads that end early
+
+`source/fetch-retry.js`, from the port of Action Man: Jungle Storm, checks the length of every answer, asks again past the browser's cache after 1 to 30 seconds, and lets all downloads wait together at 429 and 503.

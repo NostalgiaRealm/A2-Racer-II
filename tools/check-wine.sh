@@ -6,6 +6,7 @@
 #     bash tools/check-wine.sh PACKAGE NEW_FOLDER [DISPLAY] [STARTS]
 # PACKAGE is the installer (.exe) or the portable package (.zip). Look at the pictures afterwards.
 set -u
+. "$(dirname "$0")/lib/home-wine.sh"; home_wine_start
 package=$(realpath "$1"); out=$2; screen=${3:-94}; starts=${4:-3}
 [ -e "$out" ] && { echo "Choose a new folder"; exit 2; }
 mkdir -p "$out"; out=$(realpath "$out"); log="$out/log.txt"
@@ -40,15 +41,18 @@ for start in $(seq "$starts"); do
     shot "start$start-$at"
   done
   if [ "$start" = 1 ]; then
-    xdotool mousemove 240 450 click 1; sleep 5; shot "in1-film"
-    xdotool key e; sleep 3; xdotool type --delay 120 Speler; sleep 1; shot "in2-name"; xdotool key Return; sleep 3; shot "in2-text"
-    xdotool key Return; sleep 2; shot "in3-menu"
-    # Quick race, first championship, track and boat.
-    xdotool key Down; sleep 1; for k in 1 2 3 4 5; do xdotool key Return; sleep 3; shot "in4-$k"; done
-    xdotool key Return; sleep 6; xdotool keydown Up; sleep 5; shot "in5-race"; xdotool keyup Up
+    xdotool mousemove 320 350 click 1; sleep 5; shot "in1-film"
+    xdotool key e; sleep 3; xdotool type --delay 120 Speler; sleep 1; shot "in2-name"
+    xdotool key Return; sleep 2; shot "in3-showroom"
+    for k in 1 2 3; do xdotool key Return; sleep 2.5; shot "in4-$k"; done
+    sleep 8; xdotool keydown Up; sleep 5; shot "in5-race"; xdotool keyup Up
+  fi
+  if [ "$start" = "$starts" ] && [ "$start" -gt 1 ]; then
+    xdotool mousemove 320 350 click 1; sleep 5; xdotool key e; sleep 4; shot "kept-player"
   fi
   note "start $start: $(processes '[A-Z]:.*a2racer2.exe') processes; close"
   xdotool key alt+F4; sleep 4
   note "after closing: $(processes '[A-Z]:.*a2racer2.exe') processes"
 done
 find "$WINEPREFIX/drive_c/users" -path '*A2 Racer II*' -maxdepth 6 | head -n 5 >>"$log"
+home_wine_check || exit 1

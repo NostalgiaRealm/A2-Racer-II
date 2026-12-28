@@ -46,7 +46,8 @@ export class Keyboard {
         e.preventDefault();
         return;
       }
-      if (!sdlKey(e.code) || e.metaKey) return;
+      // the window's own keys: Alt+F4 closes, F5 loads again, F11 is full screen
+      if (!sdlKey(e.code) || e.metaKey || (e.altKey && e.code === 'F4') || e.code === 'F5' || e.code === 'F11') return;
       e.preventDefault();
       if (e.repeat && !(typing && e.code === 'Backspace')) return;
       this.held.set(e.code, e.key);
