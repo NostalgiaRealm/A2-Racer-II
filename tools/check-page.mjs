@@ -265,6 +265,7 @@ const parts = {
     for (const n of [0, 15, 0, 13, 0]) await button(page, n);
     await page.screenshot({ path: join(pictures, 'controller-name.png') });
     await button(page, 9, 900);
+    for (let i = 0; i < 40 && !(await player(page, 'de')); i++) await page.waitForTimeout(300);
     const name = (await player(page, 'de'))?.name;
     check(name?.length > 0, `the controller types a name: ${name}`);
     // The right stick has the pointer of the game.
@@ -409,6 +410,7 @@ const parts = {
     const page = await open(context, 'nl');
     await newPlayer(page);
     const saved = () => page.evaluate(() => localStorage.getItem('a2racer2:save:nl'));
+    for (let i = 0; i < 40 && !(await player(page, 'nl')); i++) await page.waitForTimeout(300); // saved every 30 pictures
     const before = await saved();
     await page.click('#gear');
     check(!(await page.locator('#developer .buttons').isVisible()), 'the developer tools are closed at first');
