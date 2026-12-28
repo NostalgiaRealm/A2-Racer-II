@@ -468,6 +468,7 @@ int main(int argc, char **argv)
         }
         list = 0;
         m_ui_enter(&m, start);
+        int kept = -1; /* the screen the players were last written on */
         while (!m.quit && !m.start_race) {
             SDL_Event ev;
             while (SDL_PollEvent(&ev)) {
@@ -513,6 +514,14 @@ int main(int argc, char **argv)
                 }
                 m_ui_enter(&m, m.next_screen);
                 m.next_screen = -1;
+            }
+            /* The original writes the players at START and at the end only.  A
+             * page can close at any moment, so they are written each time the
+             * main menu opens too, and as soon as a new player exists. */
+            if (m.screen != kept) {
+                kept = m.screen;
+                if (kept == SCR_MAIN || (kept == SCR_SHOWROOM && m.np_flow))
+                    m_career_save(&m.career, m.datadir);
             }
             the_page.stage = m_slot_int(&m.career, M_SLOT_ETAPPE) % m_stages();
             the_page.mode = m.screen == SCR_NEWPLAYER && m.np_name_slot >= 0 && !m.req.active ? PAGE_NAME : PAGE_MENU;
