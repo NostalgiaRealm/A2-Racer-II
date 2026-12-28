@@ -20,6 +20,11 @@
 #define M_MAX_FRAMES 48
 #define M_CARS 7
 
+/* Set by m_data_load: menu.dat is Autobahn Raser's. */
+extern int m_ar;
+/* The edition's words for one of the Dutch texts (mtext.c). */
+const char *T(const char *nl);
+
 typedef struct {
     int x, y, type, state;
     int id;       /* type 1 */
@@ -57,6 +62,7 @@ enum {
 };
 
 typedef struct {
+    char version[8]; /* shown on the options screen, not in Autobahn Raser */
     m_form form[M_FORM_COUNT];
     int anim_count;
     m_anim anim[64];

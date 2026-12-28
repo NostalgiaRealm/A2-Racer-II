@@ -265,13 +265,14 @@ static void play_video(const menu *m, screen *scr, const char *name)
 /* The web build has no processes: the race is a call (src/main.c), which
  * ends with SDL_Quit, so the menu brings SDL back up for itself. */
 int a2view_main(int argc, char **argv);
+static int autopilot; /* --autopilot: tests drive a career through the menus */
 static int run_race(const menu *m)
 {
     char stage[32];
     snprintf(stage, sizeof stage, "etappe%d", m_slot_int(&m->career, M_SLOT_ETAPPE));
     fprintf(stderr, "menu: starting the race %s %s\n", m->datadir, stage);
-    char *argv[] = {"a2view", (char *)m->datadir, stage, "--game", NULL};
-    int r = a2view_main(4, argv);
+    char *argv[] = {"a2view", (char *)m->datadir, stage, "--game", autopilot ? "--autopilot" : NULL, NULL};
+    int r = a2view_main(autopilot ? 5 : 4, argv);
     SDL_Init(SDL_INIT_VIDEO);
     return r;
 }
@@ -306,6 +307,12 @@ static void load_state(menu *m, int read_only)
         m->device = 1;
 }
 
+/* the player leads the overall standings (row 0 of TOTAAL, by name) */
+static int career_won(menu *m)
+{
+    return strncmp((const char *)m_slot_row(&m->career, 0, 0) + 1, m_slot_name(&m->career), 9) == 0;
+}
+
 int main(int argc, char **argv)
 {
     int slide_step = -1;
@@ -317,7 +324,7 @@ int main(int argc, char **argv)
     m.datadir = argv[1];
     const char *shot_screen = NULL, *shot_path = NULL;
     int clicks[16][2], nclicks = 0; /* --click x y: replayed before a --shot */
-    int no_intro = 0, first = 1;
+    int no_intro = 0, first = 1, list = 1;
     static char race_default[1024];
     snprintf(race_default, sizeof race_default, "%s", argv[0]);
     char *slash = strrchr(race_default, '/');
@@ -342,6 +349,10 @@ int main(int argc, char **argv)
             slide_step = atoi(argv[++i]); /* dev: freeze a showroom slide */
         } else if (strcmp(argv[i], "--no-intro") == 0) {
             no_intro = 1;
+#ifdef A2_WEB
+        } else if (strcmp(argv[i], "--autopilot") == 0) {
+            autopilot = 1;
+#endif
         } else if (strcmp(argv[i], "--race") == 0 && i + 1 < argc) {
             m.race_cmd = argv[++i];
         }
@@ -417,28 +428,28 @@ int main(int argc, char **argv)
          * and the career goes back to stage 0.  Here the video comes as the
          * standings are left. */
         int career_end = m.career.finished_career;
+        /* Autobahn Raser shows them the other way round (0x409100, then
+         * 0x4052d0) and leaves the career finished: START is Restart then */
+        if (career_end && m_ar)
+            play_video(&m, &scr, career_won(&m) ? "win" : "lose");
         m.now = SDL_GetTicks();
         m.quit = m.start_race = 0;
         memset(m.kept_focus, 0, sizeof m.kept_focus); /* a fresh menu.dat */
         free(m.bg);
         m.bg = NULL;
         int start = career_end ? SCR_STANDINGS : SCR_MAIN;
-        /* Port choice: no player in the active slot.  The original opens
-         * HOOFDMENU with an empty name and lets START race as nobody (Wine,
-         *).  Here the most recently played player takes over (the
-         * slot is only written to menu.ini on START, 0x401cc0 -> 0x401aa0, so
-         * a player made and then left with Einde would be lost); with no
-         * player at all (a fresh SLOTS.RAS has all nine empty) the player list
-         * opens with the name requester, as Nieuwe speler does. */
-        if (start == SCR_MAIN && !m_career_in_use(&m.career, m.career.active)) {
-            int recent = m_career_most_recent(&m.career);
-            if (m_career_in_use(&m.career, recent)) {
-                m.career.active = recent;
-            } else {
-                m.np_ask_name = 1;
-                start = SCR_NEWPLAYER;
-            }
+        /* The shell starts menu.dat with \\FIRST once: the player list, with the
+         * most recent player selected; A2 Racer II asks for a name at once when
+         * there is nobody yet.  The same after a race nobody drove. */
+        if (start == SCR_MAIN && (list || !m_career_in_use(&m.career, m.career.active))) {
+            int any = 0;
+            for (int s = 0; s < M_SLOTS; s++)
+                any |= m_career_in_use(&m.career, s);
+            m.np_first = 1;
+            m.np_ask_name = !any && !m_ar;
+            start = SCR_NEWPLAYER;
         }
+        list = 0;
         m_ui_enter(&m, start);
         while (!m.quit && !m.start_race) {
             SDL_Event ev;
@@ -478,10 +489,8 @@ int main(int argc, char **argv)
             m.now = SDL_GetTicks();
             m_ui_tick(&m);
             if (m.next_screen >= 0) {
-                if (career_end && m.screen == SCR_STANDINGS) {
-                    const uint8_t *lead = m_slot_row(&m.career, 0, 0);
-                    int won = strncmp((const char *)lead + 1, m_slot_name(&m.career), 9) == 0;
-                    play_video(&m, &scr, won ? "win" : "lose");
+                if (career_end && !m_ar && m.screen == SCR_STANDINGS) {
+                    play_video(&m, &scr, career_won(&m) ? "win" : "lose");
                     m_slot_set_int(&m.career, M_SLOT_ETAPPE, 0);
                     career_end = 0;
                 }
@@ -507,6 +516,10 @@ int main(int argc, char **argv)
         m_career_write_race(&m.career, m.datadir);
         run_race(&m);
         load_state(&m, 0);
+        fprintf(stderr, "menu: back, next stage %d of %d, money %d, damage %d, first in total %s\n",
+                m_slot_int(&m.career, M_SLOT_ETAPPE) + 1, m_stages(),
+                m_slot_int(&m.career, M_SLOT_MONEY), m_slot_int(&m.career, M_SLOT_DAMAGE),
+                (const char *)m_slot_row(&m.career, 0, 0) + 1);
     }
     m_career_save(&m.career, m.datadir);
     SDL_Quit();

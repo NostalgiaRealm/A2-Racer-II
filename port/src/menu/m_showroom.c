@@ -59,7 +59,8 @@ static void update_kopen(menu *m)
 
 void m_showroom_enter(menu *m)
 {
-    memcpy(m->show_backup, m->career.slot[m->career.active], M_SLOT_SIZE);
+    if (!(m->np_flow && m->prev_screen == SCR_GARAGE)) /* the copy is from before the garage */
+        memcpy(m->show_backup, m->career.slot[m->career.active], M_SLOT_SIZE);
     m->show_cand = 0;
     m->show_slide = -1;
     update_kopen(m);
@@ -151,7 +152,7 @@ void m_showroom_draw(menu *m, m_canvas *c)
     }
     /* animated text (0x4059c0: init_anim_text with inks 0x8f -> 0x85) */
     m_atext_set(m, 0, m->d.car[cand].name, 0x8f, 0x85);
-    snprintf(buf, sizeof buf, "Prijs : Fl %d", m->garage.car_price[cand]);
+    snprintf(buf, sizeof buf, T("Prijs : Fl %d"), m->garage.car_price[cand]);
     m_atext_set(m, 1, buf, 0x8f, 0x85);
     m_atext_draw(m, c, 0, std, 0x1b2, 0x116);
     m_atext_draw(m, c, 1, std, 0x1b2, 0x122);
@@ -186,18 +187,18 @@ void m_showroom_action(menu *m, int id)
             break;
         char text[256];
         snprintf(text, sizeof text,
-                 cost > 0 ? "Weet je zeker dat je je auto voor een %s wilt inruilen? \n"
-                            "Inruilkosten: Fl %d\n(Budget: Fl %d)"
-                          : "Weet je zeker dat je je auto voor een %s wilt inruilen? \n"
-                            "Meerwaarde: Fl %d\n(Budget: Fl %d)",
+                 cost > 0 ? T("Weet je zeker dat je je auto voor een %s wilt inruilen? \n"
+                              "Inruilkosten: Fl %d\n(Budget: Fl %d)")
+                          : T("Weet je zeker dat je je auto voor een %s wilt inruilen? \n"
+                              "Meerwaarde: Fl %d\n(Budget: Fl %d)"),
                  m->d.car[candidate(m)].name, cost > 0 ? cost : -cost, money);
-        m_request_open(m, "KOPEN", text, traded, 0);
+        m_request_open(m, T("KOPEN"), text, traded, 0);
         break;
     }
     case 10: m->next_screen = SCR_GARAGE; break; /* OK */
     case 11:                                     /* Annuleren */
         memcpy(m->career.slot[m->career.active], m->show_backup, M_SLOT_SIZE);
-        m->next_screen = SCR_GARAGE;
+        m->next_screen = m->np_flow ? SCR_NEWPLAYER : SCR_GARAGE;
         break;
     }
 }

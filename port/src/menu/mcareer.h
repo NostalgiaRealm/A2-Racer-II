@@ -13,7 +13,11 @@
 #include <stdint.h>
 
 #define M_SLOTS 9
-#define M_SLOT_SIZE 0x218
+/* A slot has a table for TOTAAL and one per stage: 0x218 bytes with A2 Racer
+ * II's seven stages, 0x288 (ten tables) with Autobahn Raser's nine. */
+#define M_SLOT_SIZE 0x288
+int m_slot_size(void);
+int m_stages(void);
 
 /* Slot field offsets. */
 #define M_SLOT_RECENT 0x04  /* play order: the latest chosen player has the
@@ -34,7 +38,7 @@
 #define M_SLOT_SENS 0x53    /* sensitivity (0x401c38) */
 #define M_SLOT_STAND 0x57   /* byte: the standings tab last shown (0x40559f / 0x4057ad) */
 /* +0x1a is only ever written, with 0 (0x40b2c5 new player, 0x407376 Restart) */
-#define M_SLOT_TABLES 0x58  /* 8 standings tables of 4 rows of 14 bytes */
+#define M_SLOT_TABLES 0x58  /* 8 (10) standings tables of 4 rows of 14 bytes */
 
 typedef struct {
     uint8_t slot[M_SLOTS][M_SLOT_SIZE];
@@ -46,7 +50,7 @@ typedef struct {
 int m_career_load(m_career *c, const char *datadir);
 int m_career_save(const m_career *c, const char *datadir);
 
-/* A standings row: group 0 is TOTAAL, groups 1..7 the stages (etappe + 1);
+/* A standings row: group 0 is TOTAAL, groups 1..7 (Autobahn Raser: 1..9) the stages (etappe + 1);
  * {u8 car; char name[9]; i32 seconds} (0x43ec80 + (group * 4 + row) * 14). */
 #define M_ROW_SIZE 14
 uint8_t *m_slot_row(m_career *c, int group, int row);

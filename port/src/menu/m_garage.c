@@ -49,6 +49,20 @@ static int price(const menu *m, int i)
 /* bar ranges: speed 100..300 km/h, the others 0..100 % */
 static const float bar_min[4] = {100.0f, 0.0f, 0.0f, 0.0f};
 static const float bar_max[4] = {300.0f, 100.0f, 100.0f, 100.0f};
+/* Autobahn Raser's garage.ini has the cars' own values times 100, between
+ * these ends (0x4014c0); its parts multiply (120 = +20 %, 0x40c760) where A2
+ * Racer II's add, and its speed bar ends at 400 */
+static const float ar_min[4] = {80.0f, 0.01f, 2.0f, 1.0f};
+static const float ar_max[4] = {400.0f, 0.49f, 15.0f, 100.0f};
+
+/* percent k of a bar with part i fitted; a 0 changes nothing */
+static int with_part(const menu *m, int pct, int i, int k)
+{
+    int add = m->garage.item_perc[i][k];
+    if (add)
+        pct = m_ar ? (int)((double)pct * add * 0.01f) : pct + add;
+    return pct < 1 ? 1 : pct > 100 ? 100 : pct;
+}
 
 void m_garage_load(menu *m)
 {
@@ -66,7 +80,8 @@ void m_garage_load(menu *m)
         for (int k = 0; k < 4; k++) {
             snprintf(key, sizeof key, "car%d_perc%d", c + 1, k + 1);
             float v = (float)a2_ini_int(dir, "garage.ini", "[percents]", key, 0);
-            int pct = (int)((v - bar_min[k]) * 100.0f / (bar_max[k] - bar_min[k]));
+            int pct = m_ar ? (int)((v * 0.01f - ar_min[k]) * 100.0f / (ar_max[k] - ar_min[k]))
+                           : (int)((v - bar_min[k]) * 100.0f / (bar_max[k] - bar_min[k]));
             g->car_perc[c][k] = pct < 1 ? 1 : pct > 100 ? 100 : pct;
         }
     }
@@ -115,24 +130,33 @@ void m_draw_bars(menu *m, m_canvas *c, int x, int y, int car, int with_parts)
     for (int i = 0; i < 6; i++) /* 0x40cf4a: owned parts add their percents */
         if (with_parts && i != 2 && part(m, i))
             for (int k = 0; k < 4; k++)
-                if (m->garage.item_perc[i][k]) {
-                    pct[k] += m->garage.item_perc[i][k];
-                    pct[k] = pct[k] < 1 ? 1 : pct[k] > 100 ? 100 : pct[k];
-                }
+                pct[k] = with_part(m, pct[k], i, k);
     m_sprite bar, rip;
+    m_draw_sprite(m, c, m_anim_frame(m, y < 200 ? 35 : 36, 0), x, y); /* the empty tubes, 0x40c150 */
     m_sprite_get(&m->a, m_anim_frame(m, 53, 0), &bar);
-    int have_rip = m_sprite_get(&m->a, m_anim_frame(m, 54, m->car_frame), &rip) == 0;
+    int have_rip = m_sprite_get(&m->a, m_anim_frame(m, 54, (int)(m->now / 50)), &rip) == 0;
     for (int k = 0; k < 4; k++) {
         int by = y + 0x18 + 35 * k, bx = x + 0xb;
         int fill = bar.w * pct[k] / 100;
         fill = fill < 1 ? 1 : fill > bar.w ? bar.w : fill;
         m_blit_part(c, &bar, 0, 0, fill, bar.h, bx, by);
-        if (have_rip)
-            m_blit_part(c, &rip, 0, 0, fill, rip.h, bx, by);
+        /* 0x4040e0: a part under the mouse that is not fitted yet shows what
+         * it would add, in moving stripes */
+        int t = m->screen == SCR_GARAGE ? m->tile_hover : -1;
+        if (have_rip && t >= 0 && t != 2 && !part(m, t)) {
+            int a = bar.w * pct[k] / 100, b = bar.w * with_part(m, pct[k], t, k) / 100;
+            a = a >= bar.w ? bar.w - 1 : a;
+            if (a < b) {
+                b = b < a + 4 ? a + 4 : b;
+                b = b >= bar.w ? bar.w - 1 : b;
+                if (a + 4 <= b)
+                    m_blit_part(c, &rip, a, 0, b - a, rip.h, bx + a, by);
+            }
+        }
         /* labels and values in STDFONT, placed on a capture of the original */
-        m_text_ink(c, &m->a.font[M_FONT_STD], 47, bx + 5, by - 19, label[k]);
+        m_text_ink(c, &m->a.font[M_FONT_STD], 47, bx + 5, by - 19, T(label[k]));
         char v[16];
-        float shown = bar_min[k] + (bar_max[k] - bar_min[k]) * (float)pct[k] * 0.01f;
+        float shown = bar_min[k] + ((k == 0 && m_ar ? 400.0f : bar_max[k]) - bar_min[k]) * (float)pct[k] * 0.01f;
         snprintf(v, sizeof v, "%d", (int)shown);
         m_text_ink(c, &m->a.font[M_FONT_STD], 31, bx + 156 - 8 * (int)strlen(v), by - 2, v);
         m_text_ink(c, &m->a.font[M_FONT_STD], 31, bx + 168, by - 2, k == 0 ? "km/h" : "%");
@@ -144,12 +168,12 @@ void m_draw_budget(menu *m, m_canvas *c, int with_damage)
 {
     const m_font *std = &m->a.font[M_FONT_STD];
     char buf[32];
-    m_text_ink(c, std, 0x1f, 0xee, 0x4c, "BUDGET");
-    snprintf(buf, sizeof buf, "Fl %d", m_slot_int(&m->career, M_SLOT_MONEY));
+    m_text_ink(c, std, 0x1f, 0xee, 0x4c, T("BUDGET"));
+    snprintf(buf, sizeof buf, T("Fl %d"), m_slot_int(&m->career, M_SLOT_MONEY));
     m_text_ink(c, std, 0x3a, 301 + (101 - m_text_width(std, buf)) / 2, 75, buf);
     if (!with_damage)
         return;
-    m_text_ink(c, std, 0x1f, 0x1ae, 0x4c, "SCHADE");
+    m_text_ink(c, std, 0x1f, 0x1ae, 0x4c, T("SCHADE"));
     snprintf(buf, sizeof buf, "%d %%", part(m, 2));
     m_text_ink(c, std, 0x3a, 498 + (101 - m_text_width(std, buf)) / 2, 75, buf);
 }
@@ -165,7 +189,7 @@ void m_draw_own_car(menu *m, m_canvas *c)
     if (m_sprite_get(&m->a, m_anim_frame(m, m->d.car[car].anim, 5), &s) == 0)
         m_blit(c, &s, 522 - s.ax, 199 - s.ay);
     m_text_ink(c, std, 0x8f, 0x1b5, 0x6d, m->d.car[car].name);
-    snprintf(buf, sizeof buf, "Waarde : Fl %d", m_car_value(m));
+    snprintf(buf, sizeof buf, T("Waarde : Fl %d"), m_car_value(m));
     m_text_ink(c, std, 0x8f, 0x1b5, 0x79, buf);
 }
 
@@ -182,9 +206,9 @@ void m_garage_draw(menu *m, m_canvas *c)
         int st = tile_state(m, i);
         int fr = m_anim_frame(m, tiles[i].anim, st);
         m_draw_sprite(m, c, fr, tiles[i].x, tiles[i].y);
-        m_text_centred(c, std, tiles[i].x, tiles[i].x + 0x85, tiles[i].y + 3, tiles[i].label);
+        m_text_centred(c, std, tiles[i].x, tiles[i].x + 0x85, tiles[i].y + 3, T(tiles[i].label));
         if (st != 3) {
-            snprintf(buf, sizeof buf, "Fl %d", price(m, i));
+            snprintf(buf, sizeof buf, T("Fl %d"), price(m, i));
             int w = m_text_width(std, buf);
             m_text_ink(c, std, 0x3a, tiles[i].x + (0x86 - w) / 2, tiles[i].y + 94 - 20, buf);
         }
@@ -236,16 +260,16 @@ int m_garage_click(menu *m, int x, int y)
         if (part(m, 2) == 0 || money < cost)
             return 1;
         snprintf(text, sizeof text,
-                 "Weet je zeker dat je je auto voor Fl %d wilt laten repareren?\n\n(Budget: Fl %d)",
+                 T("Weet je zeker dat je je auto voor Fl %d wilt laten repareren?\n\n(Budget: Fl %d)"),
                  cost, money);
-        m_request_open(m, "REPAREREN", text, bought, i);
+        m_request_open(m, T("REPAREREN"), text, bought, i);
     } else {
         if (part(m, i) || money < cost)
             return 1;
         snprintf(text, sizeof text,
-                 "Weet je zeker dat je dit onderdeel voor Fl %d wilt kopen?\n\n(Budget: Fl %d)",
+                 T("Weet je zeker dat je dit onderdeel voor Fl %d wilt kopen?\n\n(Budget: Fl %d)"),
                  cost, money);
-        m_request_open(m, tiles[i].label, text, bought, i);
+        m_request_open(m, T(tiles[i].label), text, bought, i);
     }
     return 1;
 }
@@ -254,19 +278,28 @@ void m_garage_enter(menu *m)
 {
     /* the showroom runs inside the garage's loop in the original (0x40484a),
      * so coming back from it keeps the garage's copy */
-    if (m->prev_screen != SCR_SHOWROOM)
+    if (m->prev_screen != SCR_SHOWROOM || m->np_flow)
         memcpy(m->slot_backup, m->career.slot[m->career.active], M_SLOT_SIZE);
     m->tile_hover = -1;
+    /* 0x404030: a new player's garage follows the showroom, which cannot be
+     * opened from it again */
+    const m_form *f = &m->d.form[M_FORM_GARAGE];
+    for (int i = 0; i < f->count; i++)
+        if (f->c[i].type == 1 && f->c[i].id == 7)
+            m->disabled[i] = m->np_flow;
 }
 
 void m_garage_action(menu *m, int id)
 {
+    int flow = m->np_flow;
+    if (id == 8)
+        m->np_flow = 0;
     switch (id) {
     case 7: m->next_screen = SCR_SHOWROOM; break; /* Showroom */
     case 8: m->next_screen = SCR_MAIN; break;     /* OK */
     case 9:                                       /* Annuleren: undo */
         memcpy(m->career.slot[m->career.active], m->slot_backup, M_SLOT_SIZE);
-        m->next_screen = SCR_MAIN;
+        m->next_screen = flow ? SCR_SHOWROOM : SCR_MAIN;
         break;
     }
 }

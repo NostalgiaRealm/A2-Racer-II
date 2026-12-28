@@ -147,6 +147,8 @@ struct menu {
     char np_name[16];
     int np_name_fresh;                /* the default name is still selected */
     int np_ask_name;                  /* open the list with the name requester */
+    int np_first;                     /* the list a fresh start opens with: nobody plays yet */
+    int np_flow;                      /* a player just made: list, showroom, garage, main menu */
     m_request req;
     m_options opt;
     int mouse_down;
@@ -169,6 +171,8 @@ void m_ui_key(menu *m, int sym);
 int m_anim_frame(const menu *m, int anim, int frame);
 void m_draw_sprite(menu *m, m_canvas *c, int index, int x, int y);
 /* get_centered_text: x1 + ((x2 - x1 + 1) - n * cell) / 2 */
+/* words wrapped to w pixels, \n breaks */
+void m_text_wrapped(m_canvas *c, const m_font *f, int x, int y, int w, const char *s);
 void m_text_centred(m_canvas *c, const m_font *f, int x1, int x2, int y, const char *s);
 void m_request_open(menu *m, const char *title, const char *text,
                     void (*done)(menu *m, int yes), int arg);

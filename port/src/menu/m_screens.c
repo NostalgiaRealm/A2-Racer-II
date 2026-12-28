@@ -15,20 +15,20 @@ static void main_draw(menu *m, m_canvas *c)
 {
     const m_font *std = &m->a.font[M_FONT_STD];
     /* panel titles (positions measured on the original) */
-    m_text(c, std, 338, 74, "Spelerinformatie");
-    m_text(c, std, 266, 286, "Volgende etappe");
-    m_text(c, std, 506, 286, "Besturing");
+    m_text_centred(c, std, 195, 610, 74, T("Spelerinformatie"));
+    m_text_centred(c, std, 195, 459, 286, T("Volgende etappe"));
+    m_text_centred(c, std, 475, 610, 286, T("Besturing"));
 
     /* player panel: STDFONT as it is (its own black edge, no shadow), the
      * labels in ink 31 and the values in 0x3a; every string but the name
      * matches a capture of the original pixel for pixel, the name (empty
      * there) is placed with the other values */
     char buf[64];
-    m_text_ink(c, std, 31, 206, 114, "Naam");
-    m_text_ink(c, std, 31, 206, 145, "Budget");
-    m_text_ink(c, std, 31, 206, 201, "Schade");
+    m_text_ink(c, std, 31, 206, 114, T("Naam"));
+    m_text_ink(c, std, 31, 206, 145, T("Budget"));
+    m_text_ink(c, std, 31, 206, 201, T("Schade"));
     m_text_ink(c, std, 0x3a, 296, 114, m_slot_name(&m->career));
-    snprintf(buf, sizeof buf, "Fl %d", m_slot_int(&m->career, M_SLOT_MONEY));
+    snprintf(buf, sizeof buf, T("Fl %d"), m_slot_int(&m->career, M_SLOT_MONEY));
     m_text_ink(c, std, 0x3a, 296, 145, buf);
     snprintf(buf, sizeof buf, "%d %%", m_slot_int(&m->career, M_SLOT_DAMAGE));
     m_text_ink(c, std, 0x3a, 296, 201, buf);
@@ -51,12 +51,18 @@ static void main_draw(menu *m, m_canvas *c)
 
     /* next stage: road or city picture (anim 19), type and name */
     int e = m_slot_int(&m->career, M_SLOT_ETAPPE);
+    if (e >= m_stages()) /* 0x406a36: a finished career starts over with the first */
+        e = 0;
     if (e >= 0 && e < m->track_count) {
         const a2_trackinfo *t = &m->tracks[e];
         m_draw_sprite(m, c, m_anim_frame(m, 19, t->circuit ? 1 : 0), 214, 340);
         /* centred in the picture's rectangle, 214 .. 214 + 226 */
-        m_text_centred(c, std, 214, 440, 345, t->circuit ? "Stedenrace" : "Kwalificatie");
-        m_text_centred(c, &m->a.font[M_FONT_MID], 214, 440, 365, t->name);
+        if (m_ar) { /* 0x406a00: the name alone */
+            m_text_centred(c, &m->a.font[M_FONT_MID], 214, 440, 356, t->name);
+        } else {
+            m_text_centred(c, std, 214, 440, 345, t->circuit ? "Stedenrace" : "Kwalificatie");
+            m_text_centred(c, &m->a.font[M_FONT_MID], 214, 440, 365, t->name);
+        }
     }
     /* control device, anim 21, by the slot's device byte */
     m_draw_sprite(m, c, m_anim_frame(m, 21, m->career.slot[m->career.active][M_SLOT_DEVICE]), 506,
@@ -66,7 +72,7 @@ static void main_draw(menu *m, m_canvas *c)
 static void new_player_yes(menu *m, int yes)
 {
     if (yes) {
-        m->np_ask_name = 1;
+        m->np_ask_name = !m_ar;
         m->next_screen = SCR_NEWPLAYER;
     }
 }
@@ -83,7 +89,7 @@ static void restart_career(menu *m)
 {
     m_slot_set_int(&m->career, M_SLOT_ETAPPE, 0);
     m_slot_set_int(&m->career, 0x1a, 0); /* only ever written */
-    for (int g = 0; g < 8; g++)
+    for (int g = 0; g <= m_stages(); g++)
         for (int r = 0; r < 4; r++)
             memset(m_slot_row(&m->career, g, r), 0, M_ROW_SIZE);
     m->career.finished_career = 0;
@@ -94,7 +100,7 @@ static void main_enter(menu *m)
     /* 0x4076ea: Ctrl + Space + M held as the main menu opens sets the budget
      * to 700000 */
     const Uint8 *k = SDL_GetKeyboardState(NULL);
-    if (k && (k[SDL_SCANCODE_LCTRL] || k[SDL_SCANCODE_RCTRL]) && k[SDL_SCANCODE_SPACE] &&
+    if (k && (k[SDL_SCANCODE_LCTRL] || k[SDL_SCANCODE_RCTRL]) && (m_ar || k[SDL_SCANCODE_SPACE]) &&
         k[SDL_SCANCODE_M])
         m_slot_set_int(&m->career, M_SLOT_MONEY, 700000);
     m_music_update(m);
@@ -104,7 +110,7 @@ static void main_action(menu *m, int id)
 {
     switch (id) {
     case 5: /* Start (0x40786e): Restart after a finished career, then the engine */
-        if (m_slot_int(&m->career, M_SLOT_ETAPPE) >= 7)
+        if (m_slot_int(&m->career, M_SLOT_ETAPPE) >= m_stages())
             restart_career(m);
         m_sfx(m, "motor.wav");
         m->start_race = 1;
@@ -114,11 +120,11 @@ static void main_action(menu *m, int id)
     case 8: m->next_screen = SCR_OPTIONS; break;   /* Opties */
     case 9: m->next_screen = SCR_STANDINGS; break; /* Standen */
     case 10: /* Nieuwe speler (strings at 0x42e4ec / 0x42e4d0) */
-        m_request_open(m, "Nieuwe speler", "Weet je zeker dat je de race wilt onderbreken?",
+        m_request_open(m, T("Nieuwe speler"), T("Weet je zeker dat je de race wilt onderbreken?"),
                        new_player_yes, 0);
         break;
     case 11: /* Einde */
-        m_request_open(m, "Einde", "Wil je het spel beeindigen?", quit_yes, 0);
+        m_request_open(m, T("Einde"), T("Wil je het spel beeindigen?"), quit_yes, 0);
         break;
     }
 }

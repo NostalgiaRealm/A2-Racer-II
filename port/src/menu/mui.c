@@ -60,7 +60,7 @@ static int req_hit(int x, int y)
 }
 
 /* print_text_in_box (0x40d130): words wrapped to `w` pixels, '\n' breaks. */
-static void wrap_text(m_canvas *c, const m_font *f, int x, int y, int w, const char *s)
+void m_text_wrapped(m_canvas *c, const m_font *f, int x, int y, int w, const char *s)
 {
     int per_line = w / f->w;
     char line[128];
@@ -99,13 +99,13 @@ static void req_draw(menu *m, m_canvas *c)
     m_sprite p;
     if (m_sprite_get(&m->a, m_anim_frame(m, 56, 0), &p) == 0)
         m_blit(c, &p, M_W / 2 - p.ax, M_H / 2 - p.ay);
-    for (int b = 0; b < 2; b++) /* the plates, 151 / lit 152 */
-        m_draw_sprite(m, c, r->hover == b ? 152 : 151, REQ_X + (b ? 0xd8 : 0x1a), REQ_Y + 0xb8);
+    for (int b = 0; b < 2; b++) /* the plates, anim 1 */
+        m_draw_sprite(m, c, m_anim_frame(m, 1, r->hover == b), REQ_X + (b ? 0xd8 : 0x1a), REQ_Y + 0xb8);
     m_text_centred(c, &m->a.font[M_FONT_STD], REQ_X + 11, REQ_X + 0x187, REQ_Y + 13, r->title);
-    wrap_text(c, &m->a.font[M_FONT_MID], 0xa5, 0xaa, 0x140, r->text);
+    m_text_wrapped(c, &m->a.font[M_FONT_MID], 0xa5, 0xaa, 0x140, r->text);
     const m_font *sb = &m->a.font[M_FONT_SMALLBT];
-    m_text_centred(c, sb, REQ_X + 0x1a, REQ_X + 0x1a + 164, 317, "JA");
-    m_text_centred(c, sb, REQ_X + 0xd8, REQ_X + 0xd8 + 164, 317, "NEE");
+    m_text_centred(c, sb, REQ_X + 0x1a, REQ_X + 0x1a + 164, 317, T("JA"));
+    m_text_centred(c, sb, REQ_X + 0xd8, REQ_X + 0xd8 + 164, 317, T("NEE"));
 }
 
 static void req_answer(menu *m, int yes)
@@ -124,9 +124,10 @@ void m_sfx(menu *m, const char *name)
 
 void m_music_update(menu *m)
 {
-    static const char *tracks[7] = {"speed.wav", "energy.wav", "jammin.wav", "moody.wav",
-                                    "disco.wav", "speed2.wav", "moody.wav"}; /* 0x42ef10 */
-    int e = m_slot_int(&m->career, M_SLOT_ETAPPE) % 7;
+    static const char *tracks[10] = {"speed.wav", "energy.wav", "jammin.wav", "moody.wav",
+                                    "disco.wav", "speed2.wav", "moody.wav",
+                                     "disco.wav", "speed2.wav", "jammin.wav"}; /* 0x42ef10, Autobahn Raser 0x43bf38 */
+    int e = m_slot_int(&m->career, M_SLOT_ETAPPE) % (m_ar ? 10 : 7);
     if (e < 0)
         e = 0;
     m_audio_music(m->audio, tracks[e], m->opt.music_on ? m->opt.music_vol : 0);
@@ -295,12 +296,12 @@ static void draw_button(menu *m, m_canvas *c, int i)
         m_draw_sprite(m, c, m_anim_frame(m, 4, m->hover == i ? 1 : 0), x, y);
         return;
     }
-    /* frames: 0 normal, 1 pressed, 2 disabled (blank on the big buttons),
-     * 3 focused.  add_animated_button and the small buttons take their anim
+    /* frames: 0 normal, 1 pressed, 3 focused; a disabled button is the
+     * normal one with every other pixel black, label and all.  add_animated_button and the small buttons take their anim
      * from the button id (garage 7/8/9, showroom arrows 23/24, KOPEN 25) */
     int state = 0;
     if (m->disabled[i])
-        state = 2;
+        state = 0;
     else if (m->pressed == i && m->hover == i)
         state = 1;
     else if (m->focus == i)
@@ -311,7 +312,7 @@ static void draw_button(menu *m, m_canvas *c, int i)
         return;
     m_blit(c, &s, x, y);
     const char *label = ct->label;
-    if (m->screen == SCR_MAIN && ct->id == 5 && m->career.finished_career)
+    if (m->screen == SCR_MAIN && ct->id == 5 && (m->career.finished_career || (m_ar && m_slot_int(&m->career, M_SLOT_ETAPPE) >= m_stages())))
         label = "Restart"; /* 0x40703a */
     if (!label[0])
         return;
@@ -322,15 +323,14 @@ static void draw_button(menu *m, m_canvas *c, int i)
             up[n] = (char)toupper((unsigned char)label[n]);
         up[n] = '\0';
         m_text_centred(c, &m->a.font[M_FONT_BUT], x, x + s.w, y + 8, up);
-    } else if (m->disabled[i]) {
-        /* a disabled small button's label is grey Windows text (it matches no
-         * menu font): stand-in */
-        const m_font *f = &m->a.font[M_FONT_STD];
-        int tx = x + ((s.w + 1) - m_text_width(f, label)) / 2;
-        m_text_ink(c, f, 116, tx, y + (s.h - 17) / 2 + 1, label);
     } else { /* SMALLBT as written, one lower than centred (KOPEN 437, JA 317) */
         m_text_centred(c, &m->a.font[M_FONT_SMALLBT], x, x + s.w, y + (s.h - 17) / 2 + 1, label);
     }
+    if (m->disabled[i])
+        for (int e = is_big(ct), yy = y + e; yy < y + s.h - e; yy++) /* a big one's rim stays */
+            for (int xx = x + e + ((x + e + yy + e) & 1); xx < x + s.w - e; xx += 2)
+                if (xx >= 0 && xx < M_W && yy >= 0 && yy < M_H)
+                    c->px[yy * M_W + xx] = 0;
 }
 
 void m_ui_draw(menu *m, m_canvas *c, int cursor)
@@ -488,7 +488,7 @@ void m_ui_key(menu *m, int sym)
     if (!m->req.active && m_screens[m->screen].key && m_screens[m->screen].key(m, sym))
         return;
     if (m->req.active) {
-        if (sym == SDLK_j || sym == SDLK_RETURN)
+        if (sym == SDLK_j || sym == SDLK_y || sym == SDLK_RETURN)
             req_answer(m, 1);
         else if (sym == SDLK_n || sym == SDLK_ESCAPE)
             req_answer(m, 0); /* 0x2710, escape, is "no" (0x4025dc) */

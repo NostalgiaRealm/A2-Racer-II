@@ -16,48 +16,56 @@
 #include <stdio.h>
 #include <string.h>
 
+/* TOTAAL and a tab per stage; Autobahn Raser has art for eight of its nine
+ * stages only (0x404ea0), so the last one shows in the total alone */
+static int m_tabs(void) { return m_ar ? 9 : 8; }
+
 /* the slot remembers the tab last shown (0x40559f) */
 void m_standings_enter(menu *m)
 {
     m->stand_group = m->career.slot[m->career.active][M_SLOT_STAND];
-    if (m->stand_group > 7)
+    if (m->stand_group > m_tabs() - 1)
         m->stand_group = 0;
 }
 
-/* The plate labels are Windows text in the original (black, engraved with a
- * 116 highlight): "TOTAAL" and the Raser.ini stage names, "A - B" split over
- * two lines.  Stand-in: STDFONT black over a 116 copy at (+1, +1). */
+/* The plate labels, 0x404ea0: STDFONT, white on the open tab and in ink 0x74 on
+ * the others; "TOTAAL" and the Raser.ini stage names, "A - B" split over two
+ * lines at the dash. */
 static void plate_label(menu *m, m_canvas *c, int k)
 {
     const m_font *std = &m->a.font[M_FONT_STD];
-    char l1[48] = "TOTAAL", l2[48] = "";
+    char l1[50], l2[48] = "";
+    snprintf(l1, sizeof l1, "%s", T("TOTAAL"));
     if (k > 0 && k - 1 < m->track_count) {
         const char *n = m->tracks[k - 1].name, *dash = strstr(n, " - ");
         if (dash) {
             snprintf(l1, sizeof l1, "%.*s", (int)(dash - n), n);
             snprintf(l2, sizeof l2, "%s", dash + 1);
+            strcat(l1, " "); /* the space before the dash is centred with the name */
         } else {
             snprintf(l1, sizeof l1, "%s", n);
         }
     }
-    int x = 177, y = 59 + 45 * k, lines = l2[0] ? 2 : 1;
-    int ty = y + (50 - lines * 15) / 2;
-    for (int i = 0; i < lines; i++) {
+    int y = 59 + 45 * k, left = m_ar ? 177 : 182, ink = k == m->stand_group ? 0x1f : 0x74;
+    if (!l2[0]) {
+        m_text_ink(c, std, ink, left + (285 - left + 1 - m_text_width(std, l1)) / 2, y + 17, l1);
+        return;
+    }
+    for (int i = 0; i < 2; i++) {
         const char *t = i ? l2 : l1;
-        int tx = x + (108 - m_text_width(std, t)) / 2;
-        m_text_ink(c, std, 116, tx + 1, ty + 15 * i + 1, t);
-        m_text_ink(c, std, 0, tx, ty + 15 * i, t);
+        m_text_ink(c, std, ink, left + (285 - left + 1 - m_text_width(std, t)) / 2,
+                   y + (i ? 23 : 8), t);
     }
 }
 
 void m_standings_draw(menu *m, m_canvas *c)
 {
     const m_font *std = &m->a.font[M_FONT_STD];
-    for (int k = 0; k < 8; k++) {
+    for (int k = 0; k < m_tabs(); k++) {
         m_draw_sprite(m, c, m_anim_frame(m, k == m->stand_group ? 59 : 58, k), 177, 59 + 45 * k);
         plate_label(m, c, k);
     }
-    m_text(c, std, 306, 76, "    Naam         Auto        Tijd");
+    m_text(c, std, 306, 76, T("    Naam         Auto        Tijd"));
     m_draw_sprite(m, c, m_anim_frame(m, 0, m->stand_group), 304, 258);
 
     int stages = m_slot_int(&m->career, M_SLOT_ETAPPE);
@@ -80,7 +88,7 @@ void m_standings_draw(menu *m, m_canvas *c)
 
 int m_standings_click(menu *m, int x, int y)
 {
-    for (int k = 0; k < 8; k++)
+    for (int k = 0; k < m_tabs(); k++)
         if (x >= 177 && x < 177 + 108 && y >= 59 + 45 * k && y < 59 + 45 * k + 50) {
             m->stand_group = k;
             m->career.slot[m->career.active][M_SLOT_STAND] = (uint8_t)k; /* 0x4057ad */

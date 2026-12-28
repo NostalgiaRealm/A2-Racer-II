@@ -29,8 +29,8 @@ static void defaults(m_options *o)
 {
     o->sfx_on = o->music_on = 1;
     o->sfx_vol = o->music_vol = 80;
-    o->resolution = 0;
-    o->difficulty = 1;
+    o->resolution = 3; /* the original starts at 320 x 200; this engine draws as the 3D card does */
+    o->difficulty = m_ar ? 0 : 1; /* 0x408300 */
 }
 
 static int32_t le32(const uint8_t *b) { return (int32_t)(b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24); }
@@ -133,9 +133,9 @@ void m_options_draw(menu *m, m_canvas *c)
 {
     const m_font *std = &m->a.font[M_FONT_STD];
     const m_options *o = &m->opt;
-    m_text(c, std, 374, 78, "GELUID");
-    m_text(c, std, 366, 274, "GRAPHICS");
-    m_text(c, std, 326, 397, "Moeilijkheidsgraad");
+    m_text_centred(c, std, 233, 563, 78, T("GELUID"));
+    m_text_centred(c, std, 234, 564, 274, T("GRAPHICS"));
+    m_text_centred(c, std, 233, 563, 397, T("Moeilijkheidsgraad"));
     m_draw_sprite(m, c, m_anim_frame(m, 46, o->sfx_on ? 1 : 0), 248, 130);
     m_draw_sprite(m, c, m_anim_frame(m, 46, o->music_on ? 1 : 0), 248, 202);
     m_slider_draw(m, c, BAR_X, 131, o->sfx_vol);
@@ -145,15 +145,16 @@ void m_options_draw(menu *m, m_canvas *c)
     m_draw_sprite(m, c, m_anim_frame(m, 44, o->resolution == 3 ? 1 : 0), 407, 322);
     m_draw_sprite(m, c, m_anim_frame(m, 44, o->difficulty == 0 ? 1 : 0), 250, 427);
     m_draw_sprite(m, c, m_anim_frame(m, 44, o->difficulty == 1 ? 1 : 0), 407, 427);
-    /* labels: STDFONT, placed on a capture of the original (v1.01 not checked) */
-    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 255, 112, "Geluidseffecten");
-    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 255, 183, "Muziek");
+    /* labels: STDFONT, placed on a capture of the original */
+    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 255, 112, T("Geluidseffecten"));
+    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 255, 183, T("Muziek"));
     m_text_ink(c, &m->a.font[M_FONT_STD], 31, 287, 312, "320 x 200");
     m_text_ink(c, &m->a.font[M_FONT_STD], 31, 287, 340, "640 x 480");
-    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 452, 329, "3D Kaart");
-    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 295, 434, "Makkelijk");
-    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 452, 434, "Moeilijk");
-    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 598, 466, "v1.01");
+    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 452, 329, T("3D Kaart"));
+    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 295, 434, T("Makkelijk"));
+    m_text_ink(c, &m->a.font[M_FONT_STD], 31, 452, 434, T("Moeilijk"));
+    if (m->d.version[0])
+        m_text(c, &m->a.font[M_FONT_STD], 600, 460, m->d.version);
 }
 
 static int in(int x, int y, int rx, int ry, int w, int h)

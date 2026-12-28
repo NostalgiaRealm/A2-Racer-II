@@ -40,7 +40,7 @@ static const char *vk_name(int vk)
 {
     for (size_t i = 0; i < sizeof vk_names / sizeof vk_names[0]; i++)
         if (vk_names[i].vk == vk)
-            return vk_names[i].name;
+            return T(vk_names[i].name);
     return "?";
 }
 
@@ -90,20 +90,23 @@ void m_controls_draw(menu *m, m_canvas *c)
     m_draw_sprite(m, c, m_anim_frame(m, 17, device(m) == 0 ? 1 : 0), 193, 342);
     /* grey (ink 100) and at (242, 351) on a capture with the keyboard; white
      * while the slider is live is the port's guess */
-    m_text_ink(c, &m->a.font[M_FONT_STD], sens_active(m) ? 31 : 100, 242, 351, "Gevoeligheid");
+    {
+        const char *t = T("Gevoeligheid");
+        m_text_ink(c, std, sens_active(m) ? 31 : 100, 201 + (181 - m_text_width(std, t)) / 2, 351, t);
+    }
     /* 0x40332c: the sensitivity slider on hot area 7 (215,391), drawn only
      * for a joystick or wheel (the capture with the keyboard shows the empty
      * panel; the drag 0x403840 is guarded by device 2 or 3) */
     if (sens_active(m))
         m_slider_draw(m, c, 215, 391, m_slot_int(&m->career, M_SLOT_SENS));
 
-    m_text(c, std, 254, 109, "Besturing");
-    m_text(c, std, 486, 109, "Toetsen");
-    m_text(c, std, 480, 148, "Instellen");
+    m_text_centred(c, std, 201, 381, 109, T("Besturing"));
+    m_text_centred(c, std, 425, 605, 109, T("Toetsen"));
+    m_text_centred(c, std, 426, 605, 148, T("Instellen"));
     static const char *actions[6] = {"Links", "Rechts", "Gas", "Rem", "Turbo", "Handrem"};
     for (int r = 0; r < 6; r++) {
         int y = 177 + 31 * r;
-        m_text_ink(c, std, 31, 426, y, actions[r]);
+        m_text_ink(c, std, 31, 426, y, T(actions[r]));
         if (m->bind_row == r)
             continue; /* waiting for this key */
         m_text_ink(c, std, 0x3a, 528, y, vk_name(m_slot_int(&m->career, M_SLOT_KEYS + 4 * r)));

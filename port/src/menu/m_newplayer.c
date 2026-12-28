@@ -8,12 +8,13 @@
  *   when done) at x + 275 and the total time "%02d:%02d" (the TOTAAL sum,
  *   0x40a6e0) at x + 324.  Header "Naam       Auto     Geld    Etappe   Tijd"
  *   at (250, 74).
- * - Clicking a free row asks for a name (req_nsp: panel 150, "Nieuwe speler",
+ * - A click selects a row; a second one on it does what OK does: on a free
+ *   row it asks for a name (req_nsp: panel 150, "Nieuwe speler",
  *   "Vul je naam in en wordt lid van de A2 racing club", an edit box with
  *   "Speler", plates at 143,312 / 333,312) and makes a new player there
  *   (0x40b1f0: start budget, keys 37 39 38 40 17 18, sensitivity 50,
- *   everything else cleared).  Clicking a used row selects it; OK makes the
- *   selected player the active one.  Verwijderen (id 40, anim 40) asks "Weet
+ *   everything else cleared).  A used row becomes the active
+ *   player.  Verwijderen (id 40, anim 40) asks "Weet
  *   je zeker dat je dit spel wilt verwijderen?" and clears the slot; it is
  *   disabled for a free slot and for the active player.
  * - From the main menu, Nieuwe speler first asks "Weet je zeker dat je de race
@@ -42,7 +43,7 @@ static int first_free(const menu *m)
 static void open_name(menu *m, int slot)
 {
     m->np_name_slot = slot;
-    snprintf(m->np_name, sizeof m->np_name, "Speler");
+    snprintf(m->np_name, sizeof m->np_name, "%s", T("Speler"));
     m->np_name_fresh = 1; /* the default is selected: typing replaces it */
     SDL_StartTextInput();
 }
@@ -51,11 +52,21 @@ void m_newplayer_enter(menu *m)
 {
     m->np_sel = m_career_most_recent(&m->career); /* focus 4 + slot, 0x4081e6 */
     m->np_name_slot = -1;
+    m->np_flow = 0;
+    if (m->np_first)
+        m_music_update(m);
     if (m->np_ask_name) {
         m->np_ask_name = 0;
         m->np_sel = first_free(m);
         open_name(m, m->np_sel);
     }
+    /* 0x408ba6 / Autobahn Raser 0x4076b0: the second button is Einde on the
+     * list the game starts with, Annuleren from the main menu */
+    m_form *f = &m->d.form[M_FORM_NEWPLAYER];
+    for (int i = 0; i < f->count; i++)
+        if (f->c[i].type == 1 && f->c[i].id == 11)
+            snprintf(f->c[i].label, sizeof f->c[i].label, "%s",
+                     T(m->np_first ? "Einde" : "Annuleren"));
 }
 
 static void update_buttons(menu *m)
@@ -63,14 +74,14 @@ static void update_buttons(menu *m)
     const m_form *f = &m->d.form[M_FORM_NEWPLAYER];
     for (int i = 0; i < f->count; i++)
         if (f->c[i].type == 1 && f->c[i].id == 40)
-            m->disabled[i] = !in_use(m, m->np_sel) || m->np_sel == m->career.active;
+            m->disabled[i] = !in_use(m, m->np_sel) || (!m->np_first && m->np_sel == m->career.active);
 }
 
 void m_newplayer_draw(menu *m, m_canvas *c)
 {
     const m_font *std = &m->a.font[M_FONT_STD], *carved = &m->a.font[M_FONT_CARVED];
     update_buttons(m);
-    m_text(c, std, 250, 74, "Naam       Auto     Geld    Etappe   Tijd");
+    m_text(c, std, 250, 74, T("Naam       Auto     Geld    Etappe   Tijd"));
     int keep = m->career.active;
     for (int s = 0; s < M_SLOTS; s++) {
         int x = ROW_X, y = ROW_Y + 36 * s;
@@ -87,7 +98,7 @@ void m_newplayer_draw(menu *m, m_canvas *c)
         snprintf(buf, sizeof buf, "%d", m_slot_int(&m->career, M_SLOT_MONEY));
         m_text(c, carved, x + 185, y + 7, buf);
         int e = m_slot_int(&m->career, M_SLOT_ETAPPE);
-        if (e >= 7)
+        if (e >= m_stages())
             snprintf(buf, sizeof buf, "-");
         else
             snprintf(buf, sizeof buf, "%d", e + 1);
@@ -110,22 +121,23 @@ void m_newplayer_overlay(menu *m, m_canvas *c)
         m_sprite p;
         if (m_sprite_get(&m->a, m_anim_frame(m, 56, 0), &p) == 0)
             m_blit(c, &p, M_W / 2 - p.ax, M_H / 2 - p.ay);
-        m_draw_sprite(m, c, 151, 143, 312);
-        m_draw_sprite(m, c, 151, 333, 312);
-        m_text_centred(c, std, 130, 510, 141, "Nieuwe speler");
+        m_draw_sprite(m, c, m_anim_frame(m, 1, 0), 143, 312);
+        m_draw_sprite(m, c, m_anim_frame(m, 1, 0), 333, 312);
+        m_text_centred(c, std, 129, 509, 141, T("Nieuwe speler"));
         const m_font *mid = &m->a.font[M_FONT_MID];
-        m_text(c, mid, 170, 170, "Vul je naam in en wordt lid van");
-        m_text(c, mid, 170, 196, "de A2 racing club");
-        /* the edit box: the name, a caret after it */
+        m_text_wrapped(c, mid, 170, 170, 0x140,
+                       T("Vul je naam in en wordt lid van de A2 racing club"));
+        /* the edit box (colours 0x422209): nine cells, a block for the cursor.
+         * The original overtypes the default letter by letter and leaves the
+         * rest of it behind ("Rickler"); here typing replaces it. */
         int w = m_text_width(mid, m->np_name);
-        if (m->np_name_fresh)
-            m_rect(c, 280, 254, w ? w : 10, 26, 100);
+        m_rect(c, 280, 255, 90, 26, 0x7c);
+        if (m->np_name_fresh || (m->now / 400) % 2 == 0)
+            m_rect(c, m->np_name_fresh ? 280 : 280 + w, 255, 10, 26, 0x6a);
         m_text(c, mid, 280, 255, m->np_name);
-        if (!m->np_name_fresh && (m->now / 400) % 2 == 0)
-            m_rect(c, 280 + w, 256, 2, 22, 31);
         const m_font *sb = &m->a.font[M_FONT_SMALLBT];
-        m_text_centred(c, sb, 143, 143 + 160, 316, "OK");
-        m_text_centred(c, sb, 333, 333 + 164, 316, "Annuleren");
+        m_text_centred(c, sb, 143, 143 + 164, 316, "OK");
+        m_text_centred(c, sb, 333, 333 + 164, 316, T("Annuleren"));
     }
 }
 
@@ -140,6 +152,23 @@ static void name_done(menu *m, int ok)
     m_career_touch(&m->career, slot); /* 0x408401 */
     m->career.active = slot;
     m->np_sel = slot;
+    m->np_first = 0;
+    m->np_flow = 1; /* 0x40851d: straight on to the showroom */
+    m->next_screen = SCR_SHOWROOM;
+}
+
+/* OK, or a second click on the selected row: a free row asks for a name, a
+ * player becomes the active one */
+static void choose(menu *m)
+{
+    if (!in_use(m, m->np_sel)) {
+        open_name(m, m->np_sel);
+        return;
+    }
+    m->career.active = m->np_sel;
+    m_career_touch(&m->career, m->np_sel); /* 0x408699 */
+    m->np_first = 0;
+    m->next_screen = SCR_MAIN;
 }
 
 int m_newplayer_click(menu *m, int x, int y)
@@ -155,9 +184,9 @@ int m_newplayer_click(menu *m, int x, int y)
     }
     for (int s = 0; s < M_SLOTS; s++)
         if (x >= ROW_X && x < ROW_X + 393 && y >= ROW_Y + 36 * s && y < ROW_Y + 36 * s + 27) {
+            if (m->np_sel == s)
+                choose(m);
             m->np_sel = s;
-            if (!in_use(m, s))
-                open_name(m, s);
             return 1;
         }
     return 0;
@@ -192,9 +221,12 @@ void m_newplayer_text(menu *m, const char *text)
     }
     for (const char *p = text; *p; p++) {
         size_t n = strlen(m->np_name);
-        if (n >= 8 || (unsigned char)*p < 32 || (unsigned char)*p > 126)
+        unsigned ch = (unsigned char)*p;
+        if ((ch == 0xC2 || ch == 0xC3) && ((unsigned char)p[1] & 0xC0) == 0x80)
+            ch = (ch & 3) << 6 | ((unsigned char)*++p & 0x3F); /* the fonts are latin-1 */
+        if (n >= 8 || ch < 32 || (ch > 126 && ch < 0xC0) || ch > 255)
             continue;
-        m->np_name[n] = *p;
+        m->np_name[n] = (char)ch;
         m->np_name[n + 1] = '\0';
     }
 }
@@ -211,16 +243,15 @@ static void deleted(menu *m, int yes)
 void m_newplayer_action(menu *m, int id)
 {
     switch (id) {
-    case 10: /* OK: the selected player becomes the active one */
-        if (in_use(m, m->np_sel)) {
-            m->career.active = m->np_sel;
-            m_career_touch(&m->career, m->np_sel); /* 0x408699 */
-        }
-        m->next_screen = SCR_MAIN;
+    case 10: choose(m); break;
+    case 11:
+        if (m->np_first)
+            m->quit = 1;
+        else
+            m->next_screen = SCR_MAIN;
         break;
-    case 11: m->next_screen = SCR_MAIN; break;
     case 40:
-        m_request_open(m, "Verwijderen", "Weet je zeker dat je dit spel wilt verwijderen?", deleted,
+        m_request_open(m, T("Verwijderen"), T("Weet je zeker dat je dit spel wilt verwijderen?"), deleted,
                        0);
         break;
     }

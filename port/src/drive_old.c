@@ -20,11 +20,14 @@ enum {
 
 static float sgn(float v) { return v >= 0.0f ? 1.0f : -1.0f; }
 
-/* 0x41ba50: where the engine's pull in the highest gear equals the drag */
+/* 0x41ba50: where the engine's pull in the highest gear equals the drag, m/s.
+ * The original looks through eight fields for the last gear in use, so it always
+ * ends on the final drive behind the six gears; the cars' real top speeds hang
+ * on that (with the true top gear the first two cars would have none). */
 static float top_speed(const float *f)
 {
     float gear = 0.0f;
-    for (int g = 1; g <= 6; g++)
+    for (int g = 0; g < 8; g++)
         if (f[F_GEAR + g] != -1.0f)
             gear = f[F_GEAR + g];
     float ratio = f[F_FINAL] * gear, r = f[F_RADIUS], t = f[F_TORQUE], n = f[F_TORQUE_RPM];

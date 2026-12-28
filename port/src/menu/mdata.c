@@ -45,6 +45,7 @@ static int pe_open(pe *p, const uint8_t *d, size_t size)
     for (size_t i = 0; i < sizeof BUILDS / sizeof *BUILDS; i++)
         if (BUILDS[i].stamp == stamp)
             p->b = &BUILDS[i];
+    m_ar = p->b == &BUILDS[2];
     if (!p->b) {
         fprintf(stderr, "menu: menu.dat is an unknown build (%#x)\n", stamp);
         return -1;
@@ -137,6 +138,7 @@ int m_data_load(m_data *d, const char *datadir)
         free(bytes);
         return -1;
     }
+    snprintf(d->version, sizeof d->version, "%s", m_ar ? "" : p.b == &BUILDS[1] ? "v1.03" : "v1.01");
     for (int i = 0; i < M_FORM_COUNT; i++)
         load_form(&p, p.b->form[i], &d->form[i]);
 

@@ -87,6 +87,7 @@ if(SDL2_FOUND AND OPENGL_FOUND)
     src/menu/maudio.c
     src/menu/msmacker.c
     src/menu/mui.c
+    src/menu/mtext.c
     src/menu/massets.c
     src/menu/mcareer.c
     src/menu/mdata.c

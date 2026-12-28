@@ -1,4 +1,5 @@
 #include "mcareer.h"
+#include "mdata.h"
 
 #include "../a2_io.h"
 #include "../trackinfo.h"
@@ -6,6 +7,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+int m_stages(void) { return m_ar ? 9 : 7; }
+int m_slot_size(void) { return M_SLOT_TABLES + (m_stages() + 1) * 4 * M_ROW_SIZE; }
 
 int m_slot_int(const m_career *c, int off)
 {
@@ -63,7 +67,7 @@ static void compute_totals(m_career *c)
     for (int d = 0; d < 4; d++) {
         int32_t total = 0;
         int car = 0;
-        for (int g = 1; g <= stages && g < 8; g++)
+        for (int g = 1; g <= stages && g <= m_stages(); g++)
             for (int r = 0; r < 4; r++) {
                 const uint8_t *row = m_slot_row(c, g, r);
                 if (strncmp((const char *)row + 1, names[d], 9) == 0) {
@@ -94,8 +98,9 @@ int m_career_load(m_career *c, const char *datadir)
     snprintf(path, sizeof path, "%s/SLOTS.RAS", datadir);
     size_t size = 0;
     uint8_t *d = a2_read_file(path, &size);
-    if (d && size == sizeof c->slot) {
-        memcpy(c->slot, d, size);
+    if (d && size == (size_t)(M_SLOTS * m_slot_size())) {
+        for (int s = 0; s < M_SLOTS; s++)
+            memcpy(c->slot[s], d + s * m_slot_size(), (size_t)m_slot_size());
     } else {
         /* load_slot: "File %s does not exist", start every slot fresh, with
          * the start budget and the default keys (37 39 38 40 17 18, 50) */
@@ -120,8 +125,10 @@ int m_career_save(const m_career *c, const char *datadir)
     FILE *f = fopen(path, "wb");
     if (!f)
         return -1;
-    size_t n = fwrite(c->slot, 1, sizeof c->slot, f);
-    return (fclose(f) == 0 && n == sizeof c->slot) ? 0 : -1;
+    size_t n = 0;
+    for (int s = 0; s < M_SLOTS; s++)
+        n += fwrite(c->slot[s], 1, (size_t)m_slot_size(), f);
+    return (fclose(f) == 0 && n == (size_t)(M_SLOTS * m_slot_size())) ? 0 : -1;
 }
 
 int m_career_take_results(m_career *c, const char *datadir, int mark_taken)
@@ -139,7 +146,7 @@ int m_career_take_results(m_career *c, const char *datadir, int mark_taken)
     /* 0x401d30 / 0x401ff0: the stage's standings, group etappe + 1, by
      * finishing position: the three racers ("racer N", their car, their time)
      * and the player; times in whole seconds */
-    if (e >= 0 && e < 7) {
+    if (e >= 0 && e < m_stages()) {
         char key[8], buf[64];
         for (int i = 0; i < 3; i++) {
             snprintf(key, sizeof key, "%d", i);
@@ -156,7 +163,7 @@ int m_career_take_results(m_career *c, const char *datadir, int mark_taken)
         if (pos >= 0 && pos < 4)
             set_row(m_slot_row(c, e + 1, pos), m_slot_int(c, M_SLOT_CAR), m_slot_name(c), ms / 1000);
     }
-    c->finished_career = e >= 6;
+    c->finished_career = e >= m_stages() - 1;
     m_slot_set_int(c, M_SLOT_ETAPPE, e + 1);
     compute_totals(c);
     /* Port choice: menu.dat leaves finished=1 in place (only spel.dat resets
@@ -232,7 +239,7 @@ void m_career_new_player(m_career *c, int slot, const char *name)
 int m_career_total_seconds(m_career *c, const char *name)
 {
     int stages = m_slot_int(c, M_SLOT_ETAPPE), total = 0;
-    for (int g = 1; g <= stages && g < 8; g++)
+    for (int g = 1; g <= stages && g <= m_stages(); g++)
         for (int r = 0; r < 4; r++) {
             const uint8_t *row = m_slot_row(c, g, r);
             if (strncmp((const char *)row + 1, name, 9) == 0)
