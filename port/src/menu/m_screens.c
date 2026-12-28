@@ -72,7 +72,6 @@ static void main_draw(menu *m, m_canvas *c)
 static void new_player_yes(menu *m, int yes)
 {
     if (yes) {
-        m->np_ask_name = !m_ar;
         m->next_screen = SCR_NEWPLAYER;
     }
 }

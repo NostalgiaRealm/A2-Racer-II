@@ -37,7 +37,7 @@ static int first_free(const menu *m)
     for (int s = 0; s < M_SLOTS; s++)
         if (!in_use(m, s))
             return s;
-    return 0;
+    return -1;
 }
 
 static void open_name(menu *m, int slot)
@@ -56,9 +56,14 @@ void m_newplayer_enter(menu *m)
     if (m->np_first)
         m_music_update(m);
     if (m->np_ask_name) {
+        /* with nine players there is no room: only the list, to choose or
+         * delete one */
+        int slot = first_free(m);
         m->np_ask_name = 0;
-        m->np_sel = first_free(m);
-        open_name(m, m->np_sel);
+        if (slot >= 0) {
+            m->np_sel = slot;
+            open_name(m, slot);
+        }
     }
     /* 0x408ba6 / Autobahn Raser 0x4076b0: the second button is Einde on the
      * list the game starts with, Annuleren from the main menu */

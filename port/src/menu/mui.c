@@ -46,6 +46,7 @@ void m_request_open(menu *m, const char *title, const char *text,
     r->done = done;
     r->arg = arg;
     r->hover = r->pressed = -1;
+    r->button = m->pressed; /* stays down under the question */
 }
 
 /* JA at panel + (26, 184), NEE at panel + (216, 184), 164x23 plates */
@@ -72,7 +73,9 @@ void m_text_wrapped(m_canvas *c, const m_font *f, int x, int y, int w, const cha
             n++;
         }
         int cut = n;
-        if (s[n] && s[n] != '\n' && s[n] != ' ' && last_space > 0)
+        /* a word that ends exactly at the edge goes to the next line too: the
+         * original wants room for its space */
+        if (s[n] && s[n] != '\n' && last_space > 0)
             cut = last_space;
         memcpy(line, s, (size_t)cut);
         line[cut] = '\0';
@@ -302,7 +305,7 @@ static void draw_button(menu *m, m_canvas *c, int i)
     int state = 0;
     if (m->disabled[i])
         state = 0;
-    else if (m->pressed == i && m->hover == i)
+    else if ((m->pressed == i && m->hover == i) || (m->req.active && m->req.button == i && !(m_ar && is_big(ct))))
         state = 1;
     else if (m->focus == i)
         state = 3;
@@ -327,7 +330,7 @@ static void draw_button(menu *m, m_canvas *c, int i)
         m_text_centred(c, &m->a.font[M_FONT_SMALLBT], x, x + s.w, y + (s.h - 17) / 2 + 1, label);
     }
     if (m->disabled[i])
-        for (int e = is_big(ct), yy = y + e; yy < y + s.h - e; yy++) /* a big one's rim stays */
+        for (int e = is_big(ct) || ct->id == 25, yy = y + e; yy < y + s.h - e; yy++) /* the rim of a big one and of KOPEN stays */
             for (int xx = x + e + ((x + e + yy + e) & 1); xx < x + s.w - e; xx += 2)
                 if (xx >= 0 && xx < M_W && yy >= 0 && yy < M_H)
                     c->px[yy * M_W + xx] = 0;

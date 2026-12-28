@@ -97,6 +97,7 @@ typedef struct {
     int arg;
     int hover; /* 0 JA, 1 NEE, -1 */
     int pressed;
+    int button; /* the button that asked, or -1 */
 } m_request;
 
 struct menu {

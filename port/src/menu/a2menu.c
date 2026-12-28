@@ -360,6 +360,9 @@ int main(int argc, char **argv)
 #ifdef A2_WEB
         } else if (strcmp(argv[i], "--film") == 0 && i + 1 < argc) {
             film = argv[++i]; /* only this one */
+        } else if (strcmp(argv[i], "--after-race") == 0) {
+            no_intro = 1; /* tests: the menu as a race has just come back to it */
+            list = 0;
         } else if (strcmp(argv[i], "--autopilot") == 0) {
             autopilot = 1;
 #endif

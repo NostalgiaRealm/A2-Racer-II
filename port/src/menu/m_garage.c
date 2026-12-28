@@ -89,6 +89,10 @@ void m_garage_load(menu *m)
         for (int k = 0; k < 4; k++) {
             snprintf(key, sizeof key, "item%d_perc%d", i + 1, k + 1);
             g->item_perc[i][k] = a2_ini_int(dir, "garage.ini", "[percents]", key, 0);
+            /* 0x401787: as a percent of the bar's range, so 15 km/h of
+             * 100..300 is 7 */
+            if (!m_ar)
+                g->item_perc[i][k] = (int)((double)g->item_perc[i][k] / (bar_max[k] - bar_min[k]) * 100.0);
         }
 }
 
@@ -210,7 +214,9 @@ void m_garage_draw(menu *m, m_canvas *c)
         if (st != 3) {
             snprintf(buf, sizeof buf, T("Fl %d"), price(m, i));
             int w = m_text_width(std, buf);
-            m_text_ink(c, std, 0x3a, tiles[i].x + (0x86 - w) / 2, tiles[i].y + 94 - 20, buf);
+            m_sprite s; /* the crossed ABS is a line lower than the others */
+            int h = m_sprite_get(&m->a, fr, &s) == 0 ? s.h : 94;
+            m_text_ink(c, std, 0x3a, tiles[i].x + (0x86 - w) / 2, tiles[i].y + h - 20, buf);
         }
     }
 }
