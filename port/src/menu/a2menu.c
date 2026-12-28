@@ -55,7 +55,6 @@ static void screen_open(screen *s, SDL_Window *win)
 {
     s->win = win;
     s->ctx = SDL_GL_CreateContext(win);
-    a2web_gl_reset();
     glGenTextures(1, &s->tex);
     glBindTexture(GL_TEXTURE_2D, s->tex);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -142,6 +141,22 @@ static void screen_close(screen *s)
 }
 #endif
 
+#ifdef A2_WEB
+#include "host.h"
+/* Waits a moment; true when the player skips the film. */
+static int film_stopped(void)
+{
+    SDL_Event ev;
+    int stop = 0;
+    while (SDL_PollEvent(&ev))
+        if (ev.type == SDL_KEYDOWN || ev.type == SDL_MOUSEBUTTONDOWN || ev.type == SDL_QUIT)
+            stop = 1;
+    if (!stop)
+        SDL_Delay(5);
+    return stop;
+}
+#endif
+
 /* Play <name>.smk from the data dir (menu.dat 0x409f70): Raser.ini [MOVIES]
  * ON=0 skips them, SIZE=1 doubles the 320x240 picture to the full screen,
  * SIZE=0 shows it centred.  A key or a click ends it.  The sound goes
@@ -156,8 +171,22 @@ static void play_video(const menu *m, screen *scr, const char *name)
     char path[1024];
     snprintf(path, sizeof path, "%s/%s.smk", m->datadir, name);
     size_t size = 0;
+#ifdef A2_WEB
+    /* the film comes in while it plays; whoever presses a key does not wait for it */
+    uint8_t *data = a2_host_film(path, &size);
+    int gone = 0;
+    if (data) {
+        size_t start_of = size < 400000 ? size : 400000; /* the header and the trees */
+        while (!gone && a2_host_film_have() < start_of)
+            gone = film_stopped();
+    }
+    smk *v = data && !gone ? smk_open(data, size) : NULL;
+    if (!v)
+        a2_host_film_close();
+#else
     uint8_t *data = a2_read_file(path, &size);
     smk *v = data ? smk_open(data, size) : NULL;
+#endif
     if (!v) {
         free(data);
         return;
@@ -180,7 +209,19 @@ static void play_video(const menu *m, screen *scr, const char *name)
     int ox = (M_W - w * scale) / 2, oy = (M_H - h * scale) / 2;
     Uint32 start = SDL_GetTicks();
     int stop = 0;
-    for (int f = 0; !stop && smk_next(v) == 0; f++) {
+    for (int f = 0; !stop; f++) {
+#ifdef A2_WEB
+        if (a2_host_film_have() < smk_wanted(v)) { /* a slow line: wait, and go on from here */
+            Uint32 since = SDL_GetTicks();
+            while (!stop && a2_host_film_have() < smk_wanted(v))
+                stop = film_stopped();
+            start += SDL_GetTicks() - since;
+        }
+        if (stop)
+            break;
+#endif
+        if (smk_next(v) != 0)
+            break;
         size_t ab;
         const uint8_t *a = smk_audio(v, &ab);
         if (dev && ab)
@@ -212,6 +253,9 @@ static void play_video(const menu *m, screen *scr, const char *name)
         SDL_CloseAudioDevice(dev);
     m_audio_stream_stop(m->audio);
     smk_close(v);
+#ifdef A2_WEB
+    a2_host_film_close();
+#endif
     free(data);
 }
 
@@ -227,7 +271,6 @@ static int run_race(const menu *m)
     fprintf(stderr, "menu: starting the race %s %s\n", m->datadir, stage);
     char *argv[] = {"a2view", (char *)m->datadir, stage, "--game", NULL};
     int r = a2view_main(4, argv);
-    a2web_gl_reset(); /* the race's GL state off the canvas's one context */
     SDL_Init(SDL_INIT_VIDEO);
     return r;
 }

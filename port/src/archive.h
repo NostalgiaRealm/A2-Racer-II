@@ -24,6 +24,7 @@ typedef struct {
     char name[A2_ARCHIVE_NAME_LEN + 1]; /* empty for binary indices */
     uint32_t offset;
     uint32_t size;
+    uint8_t *data; /* web: the entry on its own, once it has been read */
 } a2_entry;
 
 typedef struct {
@@ -32,6 +33,7 @@ typedef struct {
     size_t count;
     uint8_t *img; /* owned */
     size_t img_size;
+    char host_name[16]; /* web: the archive's name with the page, img is NULL */
 } a2_archive;
 
 /* Load an IMG/IND pair.  Returns 0 on success, -1 on failure (message on stderr). */

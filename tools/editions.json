@@ -1,0 +1,12 @@
+{
+  "nl": {
+    "title": "A2 Racer II",
+    "folder": "work/disc/nl-a/data",
+    "stages": 7
+  },
+  "de": {
+    "title": "Autobahn Raser",
+    "folder": "work/data-abr14",
+    "stages": 9
+  }
+}

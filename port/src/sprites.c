@@ -186,6 +186,9 @@ int a2_sprite_anchor(const a2_sprites *s, int index, int *ax, int *ay)
 
 void a2_sprites_begin(int width, int height)
 {
+#ifdef A2_WEB
+    ff_overlay(); /* the 3D picture is done */
+#endif
     glMatrixMode(GL_PROJECTION);
     glPushMatrix();
     glLoadIdentity();

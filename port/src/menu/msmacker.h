@@ -16,6 +16,8 @@ typedef struct smk smk;
 
 smk *smk_open(const uint8_t *data, size_t size); /* data must outlive it */
 void smk_close(smk *s);
+/* How much of the file the next frame needs, for a film that is still coming in */
+size_t smk_wanted(const smk *s);
 int smk_width(const smk *s);
 int smk_height(const smk *s);
 int smk_frames(const smk *s);

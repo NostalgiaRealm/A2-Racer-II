@@ -255,11 +255,17 @@ static int build_list(plane_batch *b, const a2_track *tr, int list)
         }
         b->count[i] = b->icount - b->first[i];
     }
+#ifdef A2_WEB
+    ff_keep(b->verts, (int)b->vcount, NULL, b->indices, (int)b->icount);
+#endif
     return 0;
 }
 
 static void free_list(plane_batch *b)
 {
+#ifdef A2_WEB
+    ff_forget(b->verts);
+#endif
     free(b->verts);
     free(b->indices);
     free(b->first);
@@ -399,6 +405,9 @@ static int find_or_load_mesh(a2_scene *s, const a2_archive *rcs, const char *mes
         g->indices[i * 3 + 2] = m.triangles[i].c;
     }
     g->icount = m.triangle_count * 3;
+#ifdef A2_WEB
+    ff_keep(g->verts, (int)g->vcount, g->colors, g->indices, (int)g->icount);
+#endif
     a2_mesh_free(&m);
 
     snprintf(s->mesh_names[slot], sizeof s->mesh_names[slot], "%s", mesh_name);
@@ -783,6 +792,9 @@ void a2_scene_destroy(a2_scene *s)
     if (s->shared_tex)
         a2_gfx_delete_texture(s->shared_tex);
     for (int i = 0; i < s->mesh_count; i++) {
+#ifdef A2_WEB
+        ff_forget(s->meshes[i].verts);
+#endif
         free(s->meshes[i].verts);
         free(s->meshes[i].colors);
         free(s->meshes[i].indices);

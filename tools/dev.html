@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>dev</title>
+<style>body{margin:0;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { Engine } from '../source/engine/engine.js';
+import { sdlKey, letterCode } from '../source/input/keyboard.js';
+const q = new URLSearchParams(location.search), canvas = document.getElementById('c');
+canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio;
+const manifest = await (await fetch(`../build/data/${q.get('edition') || 'nl'}.json`)).json();
+const engine = new Engine({ canvas, manifest, urls: { script: '../../build/engine/a2racer2.js', wasm: '../build/engine/a2racer2.wasm', speaker: '../source/engine/speaker.js', data: '../build/data/' }, onsave: (f) => { window.saved = f; }, onwait: (on) => { window.waits = (window.waits || 0) + on; } });
+engine.verbose = true;
+await engine.start();
+window.engine = engine;
+for (const [type, down] of [['keydown', true], ['keyup', false]]) addEventListener(type, (e) => { engine.audio.unlock(); const k = sdlKey(e.code, e.key); if (k && !e.repeat) engine.key(k.scancode, k.sym, down); const l = down && letterCode(e.key); if (l) engine.letter(l); });
+for (const [type, b] of [['pointermove', 0], ['pointerdown', 1], ['pointerup', 2]]) canvas.addEventListener(type, (e) => engine.mouse(e.offsetX * devicePixelRatio, e.offsetY * devicePixelRatio, b));
+engine.run((q.get('args') || '').split(' ').filter(Boolean)).catch((e) => { console.error(e.stack || e); });
+</script>

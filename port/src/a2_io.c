@@ -4,11 +4,19 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef A2_WEB
+#include "host.h"
+#endif
+
 uint8_t *a2_read_file(const char *path, size_t *out_size)
 {
     FILE *f = fopen(path, "rb");
     if (!f)
+#ifdef A2_WEB
+        return a2_host_file(path, out_size); /* a file of the game, not one it wrote */
+#else
         return NULL;
+#endif
     if (fseek(f, 0, SEEK_END) != 0) {
         fclose(f);
         return NULL;

@@ -272,6 +272,11 @@ void smk_close(smk *s)
     free(s);
 }
 
+size_t smk_wanted(const smk *s)
+{
+    return s->cur < s->frames ? s->pos + s->frame_size[s->cur] : s->size;
+}
+
 int smk_width(const smk *s) { return s->w; }
 int smk_height(const smk *s) { return s->h; }
 int smk_frames(const smk *s) { return s->frames; }

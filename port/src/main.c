@@ -50,12 +50,12 @@
 #include "tweak.h"
 
 #include <GL/gl.h>
-#include <SDL2/SDL.h>
+#include <SDL.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 /* hand the browser a turn (draw, sound, input): the loops below are the
  * desktop's, kept as they are under ASYNCIFY */
-#define A2_YIELD() emscripten_sleep(0)
+#define A2_YIELD() ((void)0) /* SDL_GL_SwapWindow waits for the next picture */
 #else
 #define A2_YIELD() ((void)0)
 #endif
@@ -940,7 +940,6 @@ static void load_screen(load_screen_t *ls, SDL_Window *win, const a2_archive *rc
 #ifdef A2_WEB
 /* The web build is one program: the menu (src/menu/a2menu.c) calls the race
  * here where the desktop starts a2view as a process. */
-void a2web_gl_reset(void);
 int a2view_main(int argc, char **argv)
 #else
 int main(int argc, char **argv)
@@ -1059,9 +1058,6 @@ int main(int argc, char **argv)
         fprintf(stderr, "SDL_GL_CreateContext: %s\n", SDL_GetError());
         return 1;
     }
-#ifdef A2_WEB
-    a2web_gl_reset();
-#endif
     fprintf(stderr, "GL %s / %s\n", (const char *)glGetString(GL_VERSION),
             (const char *)glGetString(GL_RENDERER));
     a2_sprites *hud = NULL;

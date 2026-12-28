@@ -2,6 +2,10 @@
 
 #include "a2_io.h"
 
+#ifdef A2_WEB
+#include "host.h"
+#endif
+
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,8 +43,14 @@ int a2_archive_open(a2_archive *ar, const char *img_path, const char *ind_path)
         fprintf(stderr, "archive: cannot read %s\n", ind_path);
         return -1;
     }
+#ifdef A2_WEB
+    /* the page has the entries one by one: tools/build-assets.mjs */
+    ar->img_size = a2_host_archive(img_path, ar->host_name, sizeof ar->host_name);
+    if (!ar->img_size) {
+#else
     ar->img = a2_read_file(img_path, &ar->img_size);
     if (!ar->img) {
+#endif
         fprintf(stderr, "archive: cannot read %s\n", img_path);
         free(ind);
         return -1;
@@ -91,6 +101,8 @@ int a2_archive_open(a2_archive *ar, const char *img_path, const char *ind_path)
 
 void a2_archive_close(a2_archive *ar)
 {
+    for (size_t i = 0; ar->entries && i < ar->count; i++)
+        free(ar->entries[i].data);
     free(ar->entries);
     free(ar->img);
     memset(ar, 0, sizeof(*ar));
@@ -113,5 +125,17 @@ const uint8_t *a2_archive_data(const a2_archive *ar, size_t index, uint32_t *out
         return NULL;
     if (out_size)
         *out_size = e->size;
+#ifdef A2_WEB
+    if (!e->data) {
+        char name[32];
+        size_t n = 0;
+        snprintf(name, sizeof name, "%s/%zu", ar->host_name, index);
+        ar->entries[index].data = a2_host_file(name, &n);
+        if (!e->data || n < e->size)
+            return NULL;
+    }
+    return e->data;
+#else
     return ar->img + e->offset;
+#endif
 }
