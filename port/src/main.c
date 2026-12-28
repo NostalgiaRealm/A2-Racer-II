@@ -1871,6 +1871,15 @@ int main(int argc, char **argv)
     int last_rail_hit = 0, last_obj_hit = 0;
     int was_hitting_car = 0;
     float race_time = 0.0f;
+    /* The clocks start when the player passes the start line, trigger 13
+     * (0x42a5e0 in 1.03), not at GO; Autobahn Raser's run from GO. */
+    int line_chunk = -1, clock_on = 1;
+    float clock_from = 0.0f;
+    for (uint32_t i = 0; !ar && i < track.pmp.chunk_count && line_chunk < 0; i++)
+        if (track.pmp.chunks[i].trigger0 == 13 || track.pmp.chunks[i].trigger1 == 13) {
+            line_chunk = (int)i;
+            clock_on = 0;
+        }
     float flash_at = -100.0f;
     /* a triggered flash held back while the car may still hit the pole */
     float flash_pending = -1.0f;
@@ -2434,7 +2443,7 @@ int main(int argc, char **argv)
                     fprintf(stderr, "INVINCIBLE\n");
                 }
             }
-            if (timed && !arrested && !finished) {
+            if (timed && !arrested && !finished && clock_on) {
                 time_left -= dt;
                 if (time_left <= 0.0f) {
                     time_left = 0.0f;
@@ -2907,6 +2916,16 @@ int main(int argc, char **argv)
                 race_time += dt;
 
             int ch = a2_scene_nearest_chunk(scene, car.x, car.z);
+            if (!clock_on) {
+                clock_from = lap_start = race_time;
+                int past = (ch - line_chunk + (int)track.pmp.chunk_count) % (int)track.pmp.chunk_count;
+                float p0[3], p1[3];
+                clock_on = past < 40;
+                /* on the line's own chunk only once its near edge is behind */
+                if (past == 0 && a2_scene_chunk_point(scene, line_chunk, p0) &&
+                    a2_scene_chunk_point(scene, line_chunk + 1, p1))
+                    clock_on = (car.x - p0[0]) * (p1[0] - p0[0]) + (car.z - p0[2]) * (p1[2] - p0[2]) >= 0.0f;
+            }
             /* Chunks travelled, counted the way the original keeps its
              * 0x4d9e70: a running sum of chunk-to-chunk steps, with the step
              * taken the short way round so a circuit's index wrap counts as
@@ -3407,7 +3426,7 @@ int main(int argc, char **argv)
                 fin_chunk = ch;
                 if (audio)
                     a2_audio_play(audio, 21, 0);
-                track_ms = (int)(finish_time * 1000.0f);
+                track_ms = (int)((finish_time - clock_from) * 1000.0f);
                 if (track_ms < save.race_record)
                     save.race_record = track_ms;
                 save.position = PLAYER_POSITION() - 1;
@@ -4496,9 +4515,10 @@ int main(int argc, char **argv)
                         HUD_PANEL(311, 474.0f, 15.0f);
                     else
                         HUD_PANEL(313, 485.0f, 15.0f);
-                    int rm = (int)(race_time / 60.0f);
-                    snprintf(line, sizeof line, "%02d:%02d:%d", rm, ((int)race_time) % 60,
-                             (int)((race_time - (int)race_time) * 10.0f));
+                    float rt = race_time - clock_from;
+                    int rm = (int)(rt / 60.0f);
+                    snprintf(line, sizeof line, "%02d:%02d:%d", rm, ((int)rt) % 60,
+                             (int)((rt - (int)rt) * 10.0f));
                     HUD_AT(fnt_time, line, 502, 24); /* element 39 */
 
                     if (overlay_detail >= 3 && circuit) {
@@ -4971,11 +4991,11 @@ int main(int argc, char **argv)
             /* 0x4114a0: a racer still running gets its time so far stretched
              * by the distance it has left, at its own average pace. */
             float total = finish_progress - (float)start_chunk;
-            int now_ms = (int)(race_time * 1000.0f);
+            int now_ms = (int)((race_time - clock_from) * 1000.0f);
             for (int i = 0; i < nr; i++) {
                 rr[i].car = a2_racer_car(racers, i);
                 if (a2_racer_finished(racers, i)) {
-                    rr[i].time_ms = (int)(a2_racer_finish_time(racers, i) * 1000.0f);
+                    rr[i].time_ms = (int)((a2_racer_finish_time(racers, i) - clock_from) * 1000.0f);
                 } else {
                     int gap = (int)(player_progress - a2_racer_progress(racers, i));
                     int covered = (int)total - gap;
