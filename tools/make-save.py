@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Writes a prepared SLOTS.RAS for comparing screens and for the checks.
 
-    python3 tools/make-save.py nl|de full|half|last|first OUT
+    python3 tools/make-save.py nl|de full|half|last|first|broken OUT
 
 full: nine players with the longest names; the first has finished the career, with everything
 bought and damage. half: one player before stage 4 with little money. last: one player before
-the last stage, first in every stage so far. first: one new player. The layout is in port/src/menu/mcareer.h."""
+the last stage, first in every stage so far. first: one new player. broken: half with 97 % damage. The layout is in port/src/menu/mcareer.h."""
 import struct
 import sys
 
@@ -45,6 +45,8 @@ if kind == 'full':
     slots += [slot(1, 9 - i, f'MMMMMMM{i}', i % 7, i % STAGES, 100000 * i + 11111, place=3) for i in range(1, 9)]
 elif kind == 'half':
     slots = [slot(1, 1, 'Rick', 2, 3, 1600, (0, 1, 30, 0, 0, 0), 1)] + [slot() for _ in range(8)]
+elif kind == 'broken':
+    slots = [slot(1, 1, 'Rick', 2, 3, 1600, (0, 1, 97, 0, 0, 0), 1)] + [slot() for _ in range(8)]
 elif kind == 'first':
     slots = [slot(1, 1, 'Rick', 2)] + [slot() for _ in range(8)]
 else:

@@ -266,26 +266,34 @@ void a2_ar_chunk(a2_ar *ar)
     }
 }
 
-/* 0x41ea10: the service's car comes onto the road behind or before the player,
- * at the first free place outside the picture */
+/* 0x41e4f0 and 0x41ea10: the service's car stands at once on the first free
+ * waypoint from the player's own chunk on, against the driving direction;
+ * from the outer lanes in when the player is in the outer half */
 static int adac_place(a2_ar *ar, const a2_drive *d, int chunk, const a2_ai_vehicle *v, int nv)
 {
-    int n = a2_aiw_chunk_count(ar->aiw);
-    float dx, dz, a = d->heading * (6.2831853f / 4096.0f);
+    int n = a2_aiw_chunk_count(ar->aiw), side = 1, lane = 0;
+    float dx, dz, a = d->heading * (6.2831853f / 4096.0f), best = 1e9f;
+    for (int sd = 0; sd < 2; sd++) {
+        float far = 1e9f;
+        int l = a2_scene_nearest_lane_side(ar->scene, chunk, sd, d->x, d->z, &far);
+        if (l >= 0 && far < best) {
+            best = far;
+            side = sd;
+            lane = l;
+        }
+    }
     int with = 1;
     if (a2_aiw_road_dir(ar->aiw, chunk, 1, &dx, &dz))
         with = -sinf(a) * dx + cosf(a) * dz >= 0.0f;
-    for (int k = 8; k < 30; k++) {
+    int outer = a2_scene_lane_count_side(ar->scene, chunk, side) / 2 <= lane + 1;
+    for (int k = 0; k < 30; k++) {
         int ch = ((chunk + (with ? -k : k)) % n + n) % n;
-        int lanes = a2_scene_lane_count_side(ar->scene, ch, 1);
-        for (int l = lanes / 2; l < lanes; l++) {
-            float p[3];
-            if (!a2_scene_lane_point_side(ar->scene, ch, l, 1, p))
-                continue;
-            int taken = 0;
-            for (int i = 0; i < nv && !taken; i++)
-                taken = hypotf(v[i].x - p[0], v[i].z - p[2]) < 150.0f;
-            if (!taken && a2_old_ai_place(&ar->adac, ar->scene, ar->aiw, ch, l, 1, 15, ar->easy))
+        int lanes = a2_scene_lane_count_side(ar->scene, ch, side);
+        for (int i = 0; i < lanes; i++) {
+            int l = outer ? lanes - 1 - i : i, taken = 0;
+            for (int j = 0; j < nv && !taken; j++)
+                taken = v[j].chunk == ch && v[j].lane == l && v[j].oncoming == !side;
+            if (!taken && a2_old_ai_place(&ar->adac, ar->scene, ar->aiw, ch, l, side, 15, ar->easy))
                 return 1;
         }
     }
@@ -299,7 +307,7 @@ static void adac_drive(a2_ar *ar, const a2_drive *d, const a2_ai_vehicle *v, int
     const a2_old_beh *b = a2_old_behaviour(15, ar->easy);
     a2_lane_info L[8];
     ar->adac_flash += dt;
-    if (ar->adac_flash >= 0.15f) {
+    if (ar->adac_flash >= 0.15f && ar->adac_flashing) {
         ar->adac_flash = 0.0f;
         ar->adac_lit = !ar->adac_lit;
         a2_ar_stamp(ar, 18, ar->adac_lit);
@@ -325,29 +333,32 @@ static void breakdown(a2_ar *ar, a2_drive *d, int chunk, int *damage, const a2_a
                       int nv, float dt)
 {
     switch (ar->state) {
-    case 0: /* roll to a stop */
+    case 0: /* roll to a stop, seen from view 10 (0x41afc0) */
+        side_camera(ar, d, 0.0f, 45.0f, -55.0f);
         if (fabsf(d->v_fwd) >= 1.0f)
             return;
         ar->adac_on = adac_place(ar, d, chunk, v, nv);
+        ar->adac_flashing = 1;
         ar->state = 1;
         ar->t = 0.0f;
-        message(ar, ar->fuel < 1.0f ? 7 : 6, 0);
+        for (int i = 0; i < 3; i++)
+            ar->cam_from[i] = ar->cam[i];
         return;
-    case 1: /* the service drives up, the camera goes to meet it */
+    case 1: /* 0x40cbe0: in 1.2 s the camera goes twice the way to 35 above the
+             * service's car, past it, looking at the player */
     {
         const a2_drive *q = ar->adac_on ? &ar->adac.d : d;
-        float u = fminf(1.0f, ar->t / 2.0f);
-        float a = d->heading * (6.2831853f / 4096.0f);
-        float from[3] = {d->x + sinf(a) * 50.0f, d->y + 25.0f, d->z - cosf(a) * 50.0f};
+        float u = 2.0f * fminf(1.0f, ar->t / 1.2f);
         float to[3] = {q->x, q->y + 35.0f, q->z};
-        ar->cam_on = 1;
         for (int i = 0; i < 3; i++)
-            ar->cam[i] = from[i] + (to[i] - from[i]) * u;
+            ar->cam[i] = ar->cam_from[i] + (to[i] - ar->cam_from[i]) * u;
         ar->look[0] = d->x;
         ar->look[1] = d->y + 10.0f;
         ar->look[2] = d->z;
-        /* a car that cannot get through is not waited for */
-        if (!ar->adac_on || (q->v_fwd < 1.0f && ar->t > 2.0f) || ar->t > 25.0f) {
+        if (ar->t >= 1.2f) {
+            ar->adac_flashing = 0; /* 0x41e9a0 */
+            a2_ar_stamp(ar, 18, 2);
+            message(ar, ar->fuel < 1.0f ? 7 : 6, 0); /* 0x40cba0 */
             ar->state = 2;
             ar->t = ar->step = 0.0f;
         }
@@ -615,14 +626,16 @@ static void text(const a2_ar *ar, int f, const char *s, float x, float y)
     if (ar->font[f])
         a2_font_draw(ar->font[f], s, x * K, y * K, K);
 }
-static void box(float x, float y, float w, float h, float dark)
+static void box(float x, float y, float w, float h, int plate)
 {
     glDisable(GL_TEXTURE_2D);
     glDisable(GL_ALPHA_TEST);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glColor4f(dark < 0.0f ? 1.0f : 0.0f, dark < 0.0f ? 1.0f : 0.0f, dark < 0.0f ? 1.0f : 0.0f,
-              fabsf(dark));
+    if (plate) /* 0x40dbd0: the mean of the picture and the palette's 0x79 */
+        glColor4f(28.0f / 255.0f, 30.0f / 255.0f, 246.0f / 255.0f, 0.5f);
+    else
+        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glBegin(GL_QUADS);
     glVertex2f(x * K, y * K);
     glVertex2f((x + w) * K, y * K);
@@ -678,11 +691,11 @@ void a2_ar_hud(const a2_ar *ar, int w, int h, const a2_drive *d, int damage, flo
             mid(ar, 161, C, W < 640.0f ? 200 : 120);
     }
     if (ar->flash_t > 0.0f)
-        box(0, 0, W, h / K, -1.0f);
+        box(0, 0, W, h / K, 0);
     if (ar->msg >= 0 && ar->mode != AR_END) {
         snprintf(s, sizeof s, MSG[ar->msg][0], ar->msg_value);
         snprintf(s2, sizeof s2, MSG[ar->msg][1], ar->msg_value);
-        box(0, Y + 102, fmaxf(width(ar, 5, s), width(ar, 5, s2)) + 20, 58, 0x79 / 255.0f);
+        box(0, Y + 102, fmaxf(width(ar, 5, s), width(ar, 5, s2)) + 20, 58, 1);
         text(ar, 5, s, 8, Y + 112);
         text(ar, 5, s2, 8, Y + 138);
     }

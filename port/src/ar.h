@@ -48,6 +48,8 @@ typedef struct a2_ar {
     /* the breakdown service's car */
     a2_old_ai adac;
     int adac_model, adac_on, adac_lit;
+    int adac_flashing;
+    float cam_from[3];
     float adac_flash;
 
     /* what main.c reads */
