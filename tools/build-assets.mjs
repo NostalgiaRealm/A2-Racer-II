@@ -47,6 +47,18 @@ function groupOf(archive, name, size, names) {
   return name === 'SPEL.DAT' || name === 'CARS.DAT' ? 'race' : 'menu';
 }
 
+/** Raser.ini: which stages play a song, [MAPS] argument 9 counts in [MUSIC]. */
+function songsOf(ini) {
+  const part = (name) => [...(ini.split(new RegExp(`^\\[${name}\\]`, 'im'))[1] || '').split(/^\[/m)[0].matchAll(/^(\d+)=(.*?)\s*$/gm)];
+  const songs = part('MUSIC').map(([, , name]) => `${name.toUpperCase()}.WAV`);
+  const stages = new Map();
+  for (const [, stage, line] of part('MAPS')) {
+    const song = songs[line.split(',')[9]];
+    if (song) stages.set(song, [...(stages.get(song) || []), `stage ${stage}`]);
+  }
+  return stages;
+}
+
 function encode(name, data) {
   if (/\.WAV$/.test(name) && data.length > 44 && data.readUInt16LE(34) === 16 && data.toString('latin1', 36, 40) === 'data') {
     const channels = data.readUInt16LE(22);
@@ -65,13 +77,16 @@ for (const [id, edition] of Object.entries(editions)) {
   const folder = join(root, edition.folder);
   const plan = { id, files: {}, archives: {}, films: {}, groups: new Map() };
   const files = new Map(readdirSync(folder).filter((f) => statSync(join(folder, f)).isFile()).map((f) => [f.toUpperCase(), join(folder, f)]));
+  const songs = songsOf(readFileSync(files.get('RASER.INI'), 'latin1')); // a song belongs to the stages that play it
   const add = (path, name, original, group) => {
     given += original.length;
     const key = `${hash(original)}-${original.length}`;
     if (!blobs.has(key)) blobs.set(key, { ...encode(name, original), users: new Set() });
     blobs.get(key).users.add(`${id} ${group}`);
-    if (!plan.groups.has(group)) plan.groups.set(group, new Set());
-    plan.groups.get(group).add(key);
+    for (const part of songs.get(name) || [group]) {
+      if (!plan.groups.has(part)) plan.groups.set(part, new Set());
+      plan.groups.get(part).add(key);
+    }
     plan.files[path] = key;
   };
   for (const [name, path] of files) {

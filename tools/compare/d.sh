@@ -1,0 +1,1 @@
+cd "/home/rick/Documents/Rebuilds/A2 Racer II (1998, PC)"; exec timeout ${T:-75} /home/rick/Documents/Work/Ports/references/quiet-audio/quiet-audio ${REC:+--record "$REC"} node work/drv.mjs "$@" </dev/null

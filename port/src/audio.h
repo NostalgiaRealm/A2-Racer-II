@@ -35,9 +35,11 @@ typedef struct {
 } a2_sound_src;
 
 /* Open the device and keep `rcs` for loading samples on demand.
- * `sfx_volume` is Raser.ini [SOUND] SFXVOLUME (0 = sound off, as in the
- * original).  `positional` is Game.ini 3dsound.  NULL when there is no audio. */
-a2_audio *a2_audio_open(const a2_archive *rcs, int sfx_volume, int positional);
+ * `sfx_volume` and `music_volume` are Raser.ini [SOUND] SFXVOLUME and
+ * MUSICVOLUME (0 = off, as in the original).  `positional` is Game.ini 3dsound.  NULL when there is no audio. */
+a2_audio *a2_audio_open(const a2_archive *rcs, int sfx_volume, int music_volume, int positional);
+/* The song of a stage by its number in Raser.ini [MUSIC]; only Autobahn Raser has them. */
+int a2_audio_song(a2_audio *a, const char *datadir, int index);
 void a2_audio_close(a2_audio *a);
 
 /* Start sample `index` once (loop = 0) or looped, at the original's fixed level.

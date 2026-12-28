@@ -167,9 +167,9 @@ void m_audio_close(m_audio *au)
     free(au);
 }
 
-void m_audio_sfx(m_audio *au, const char *name, int volume)
+static void play(m_audio *au, const char *name, float gain)
 {
-    if (!au || volume <= 0)
+    if (!au || gain <= 0.0f)
         return;
     const clip *c = load(au, name);
     if (!c)
@@ -181,7 +181,23 @@ void m_audio_sfx(m_audio *au, const char *name, int volume)
             k = i;
             break;
         }
-    au->v[k] = (voice){c, 0, 0, gain_of(volume)};
+    au->v[k] = (voice){c, 0, 0, gain};
+    SDL_UnlockAudioDevice(au->dev);
+}
+
+void m_audio_sfx(m_audio *au, const char *name, int volume) { play(au, name, gain_of(volume)); }
+
+/* the voice of HELP: 0x41e339 without a volume, so as recorded */
+void m_audio_speech(m_audio *au, const char *name) { play(au, name, 1.0f); }
+
+/* under that voice the music goes to -20 dB (0x40a220 with -2000) */
+void m_audio_music_duck(m_audio *au)
+{
+    if (!au)
+        return;
+    SDL_LockAudioDevice(au->dev);
+    if (au->v[0].gain > 0.1f)
+        au->v[0].gain = 0.1f;
     SDL_UnlockAudioDevice(au->dev);
 }
 

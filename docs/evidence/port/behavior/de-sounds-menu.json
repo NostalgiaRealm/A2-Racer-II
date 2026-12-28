@@ -1,0 +1,34 @@
+{
+ "klik": {
+  "heard": true,
+  "level": 0.4
+ },
+ "slide": {
+  "heard": true,
+  "level": 0.8
+ },
+ "motor": {
+  "heard": true,
+  "level": 0.4
+ },
+ "banden": {
+  "heard": true,
+  "level": 0.4
+ },
+ "antiblok": {
+  "heard": true,
+  "level": 0.4
+ },
+ "moody": {
+  "heard": true,
+  "level": 0.6
+ },
+ "glow": {
+  "heard": true,
+  "level": 0.4
+ },
+ "help_09": {
+  "heard": true,
+  "level": 1.4
+ }
+}

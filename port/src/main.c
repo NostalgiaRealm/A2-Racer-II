@@ -1846,6 +1846,7 @@ int main(int argc, char **argv)
     if (!no_sound && (!drive_test || getenv("A2_TEST_AUDIO")) &&
         a2_ini_int(datadir, "Raser.ini", "[SOUND]", "ON", 1))
         audio = a2_audio_open(&rcs, a2_ini_int(datadir, "Raser.ini", "[SOUND]", "SFXVOLUME", 100),
+                              a2_ini_int(datadir, "Raser.ini", "[SOUND]", "MUSICVOLUME", 100),
                               a2_ini_int(datadir, "Game.ini", "[OPTIONS]", "3dsound", 1));
     int snd_motor = -1, snd_toeren = -1, snd_scrape = -1, snd_horn = -1, snd_voice = -1;
     int snd_slip = -1;
@@ -1971,6 +1972,8 @@ int main(int argc, char **argv)
         if (lscr.tex)
             a2_gfx_delete_texture(lscr.tex);
     }
+    if (ti_idx >= 0) /* 0x4137d0: the race begins with its song */
+        a2_audio_song(audio, datadir, ti[ti_idx].music);
 #undef LOAD_STEP
     Uint32 last = SDL_GetTicks();
     Uint32 over_since = 0; /* when the finish or the game over began */
@@ -2857,27 +2860,31 @@ int main(int argc, char **argv)
             }
             if (audio) {
                 int S = a2_audio_sfx_volume(audio);
-                /* 0x427070, the two engine loops on the rpm. */
+                /* 0x427070, the two engine loops on the rpm. Autobahn Raser
+                 * (0x418470, 0x417730) sets their level without SFXVOLUME. */
+                int E = ar ? 0 : S + 200;
                 int rpm = (int)car.rpm;
                 int f1 = 24000 - rpm, v1 = -rpm / 8;
                 f1 = f1 < 11000 ? 11000 : f1 > 24000 ? 24000 : f1;
                 v1 = v1 > -100 ? -100 : v1 < -2000 ? -2000 : v1;
-                a2_audio_set(audio, snd_motor, f1, v1 - S - 200, 0);
+                a2_audio_set(audio, snd_motor, f1, v1 - E, 0);
                 int f2 = ar ? 5000 + 2 * rpm : 10000 + 3 * rpm, v2 = rpm / 2 - 2000;
-                f2 = !ar && f2 > 40000 ? 40000 : f2;
+                f2 = f2 > (ar ? 99999 : 40000) ? (ar ? 99999 : 40000) : f2;
                 v2 = v2 > -100 ? -100 : v2 < -2000 ? -2000 : v2;
-                a2_audio_set(audio, snd_toeren, f2, v2 - S - 200, 0);
+                a2_audio_set(audio, snd_toeren, f2, v2 - E, 0);
                 /* 0x4259a0: the tyre-slip loop, sample 39 sliploop.wav, while
                  * the skid intensity is 4 or more; pitch and level rise with
                  * it, and it stops below 4. */
-                if (drv.skid >= 4) {
+                if (drv.skid >= (ar ? 1 : 4)) {
                     int i = drv.skid;
                     int f = 15000 + 700 * i, v = 100 * (i - 11);
                     f = f > 28000 ? 28000 : f;
+                    if (ar)
+                        f = i < 0 ? 20000 : 1000 * (i + 20) > 20000 ? 20000 : 1000 * (i + 20);
                     v = v > -100 ? -100 : v < -1100 ? -1100 : v;
                     if (!a2_audio_playing(audio, snd_slip))
                         snd_slip = a2_audio_play(audio, 39, 1);
-                    a2_audio_set(audio, snd_slip, f, v - S - 100, 0);
+                    a2_audio_set(audio, snd_slip, f, ar ? v : v - S - 100, 0);
                 } else if (snd_slip >= 0) {
                     a2_audio_stop(audio, snd_slip);
                     snd_slip = -1;

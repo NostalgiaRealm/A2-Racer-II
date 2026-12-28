@@ -1,5 +1,7 @@
 #include "audio.h"
+#include "a2_io.h"
 #include "ar.h"
+#include "trackinfo.h"
 
 #include <SDL.h>
 #include <math.h>
@@ -23,7 +25,9 @@ static const char *const SAMPLE_NAME[87] = {
 };
 /* Autobahn Raser's own list (ar.c) comes after it, from A2_AR_SAMPLE; the
  * indexes the shared code uses then mean that game's sample of the same kind. */
-#define SAMPLE_COUNT (A2_AR_SAMPLE + 48)
+#define A2_AR_MUSIC (A2_AR_SAMPLE + 48) /* and its songs, Raser.ini [MUSIC] */
+#define SONGS 20                        /* 0x4164a0 takes 1..20 */
+#define SAMPLE_COUNT (A2_AR_MUSIC + SONGS)
 static const int8_t AR_FOR[87] = {
     0, 1, -1, 2, 3, 4, 5, 6, 7, 7,       2, 8, -1, -1, -1, -1, 14, 15, 16, 17,
     18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 37, 42, 43, 44,
@@ -37,7 +41,8 @@ static const int8_t AR_FOR[87] = {
 #define DS_MIN -10000
 
 typedef struct {
-    float *pcm; /* mono, -1..1 */
+    float *pcm;   /* mono, -1..1 */
+    float *right; /* a song in stereo: pcm is the left side */
     int frames;
     int rate;
     int tried;
@@ -66,6 +71,8 @@ struct a2_audio {
     SDL_AudioDeviceID dev;
     int dev_rate;
     int sfx;
+    int music;
+    char song[SONGS][16];
     int positional;
     int ar;
     sample samples[SAMPLE_COUNT];
@@ -99,7 +106,7 @@ static uint32_t rd32(const uint8_t *p)
 /* Decode a PCM RIFF/WAVE (8- or 16-bit, mono or stereo) to mono float.  The
  * stereo files (the hard crunches, the siren) are folded down: the original
  * pans each buffer as a whole, so their own stereo image is not used here. */
-static int decode_wav(sample *s, const uint8_t *d, uint32_t n)
+static int decode_wav(sample *s, const uint8_t *d, uint32_t n, int stereo)
 {
     if (n < 12 || memcmp(d, "RIFF", 4) || memcmp(d + 8, "WAVE", 4))
         return 0;
@@ -119,20 +126,25 @@ static int decode_wav(sample *s, const uint8_t *d, uint32_t n)
         }
         i += 8 + sz + (sz & 1);
     }
-    if (fmt != 1 || (ch != 1 && ch != 2) || (bits != 8 && bits != 16) || !data || rate <= 0)
+    if (fmt != 1 || (ch != 1 && ch != 2) || (bits != 8 && bits != 16) || !data || rate <= 0 || (int)(data_n / (uint32_t)(bits / 8 * ch)) <= 0)
         return 0;
     int bps = bits / 8 * ch;
     int frames = (int)(data_n / (uint32_t)bps);
     float *pcm = malloc(sizeof(float) * (size_t)(frames ? frames : 1));
     if (!pcm)
         return 0;
+    if (stereo && ch == 2)
+        s->right = malloc(sizeof(float) * (size_t)(frames ? frames : 1));
     for (int f = 0; f < frames; f++) {
-        float acc = 0.0f;
+        float acc = 0.0f, one = 0.0f;
         for (int c = 0; c < ch; c++) {
             const uint8_t *p = data + (size_t)f * bps + (size_t)c * (bits / 8);
-            acc += bits == 8 ? (p[0] - 128) / 128.0f : (int16_t)rd16(p) / 32768.0f;
+            one = bits == 8 ? (p[0] - 128) / 128.0f : (int16_t)rd16(p) / 32768.0f;
+            acc += one;
         }
-        pcm[f] = acc / (float)ch;
+        pcm[f] = s->right ? acc - one : acc / (float)ch;
+        if (s->right)
+            s->right[f] = one;
     }
     s->pcm = pcm;
     s->frames = frames;
@@ -146,10 +158,11 @@ static sample *get_sample(a2_audio *a, int index)
         index = AR_FOR[index] < 0 ? -1 : A2_AR_SAMPLE + AR_FOR[index];
     if (index < 0 || index >= SAMPLE_COUNT)
         return NULL;
-    const char *stem = index >= A2_AR_SAMPLE ? A2_AR_SAMPLES[index - A2_AR_SAMPLE]
+    const char *stem = index >= A2_AR_MUSIC    ? a->song[index - A2_AR_MUSIC]
+                       : index >= A2_AR_SAMPLE ? A2_AR_SAMPLES[index - A2_AR_SAMPLE]
                        : index < 87          ? SAMPLE_NAME[index]
                                              : NULL;
-    if (!stem)
+    if (!stem || !stem[0])
         return NULL;
     sample *s = &a->samples[index];
     if (!s->tried) {
@@ -159,7 +172,7 @@ static sample *get_sample(a2_audio *a, int index)
         long e = a2_archive_find(a->rcs, name);
         uint32_t size = 0;
         const uint8_t *d = e >= 0 ? a2_archive_data(a->rcs, (size_t)e, &size) : NULL;
-        if (!d || !decode_wav(s, d, size))
+        if (!d || !decode_wav(s, d, size, index >= A2_AR_MUSIC))
             fprintf(stderr, "audio: sample %d (%s) not available\n", index, name);
     }
     return s->pcm ? s : NULL;
@@ -207,6 +220,8 @@ static void mix(void *ud, Uint8 *stream, int len)
             float t = (float)(vc->pos - i0);
             float x = s->pcm[i0] + (s->pcm[i1] - s->pcm[i0]) * t;
             out[2 * f] += x * vc->gain_l;
+            if (s->right)
+                x = s->right[i0] + (s->right[i1] - s->right[i0]) * t;
             out[2 * f + 1] += x * vc->gain_r;
             vc->pos += step;
         }
@@ -221,9 +236,10 @@ static void mix(void *ud, Uint8 *stream, int len)
 
 /* API */
 
-a2_audio *a2_audio_open(const a2_archive *rcs, int sfx_volume, int positional)
+a2_audio *a2_audio_open(const a2_archive *rcs, int sfx_volume, int music_volume, int positional)
 {
-    if (!rcs || sfx_volume <= 0) /* SFXVOLUME 0 turns all sound off (0x4286aa) */
+    /* SFXVOLUME 0 turns the effects off (0x4286aa), MUSICVOLUME 0 the song */
+    if (!rcs || (sfx_volume <= 0 && music_volume <= 0))
         return NULL;
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "audio: %s\n", SDL_GetError());
@@ -250,6 +266,7 @@ a2_audio *a2_audio_open(const a2_archive *rcs, int sfx_volume, int positional)
     a->dev_rate = have.freq;
     a->ar = a2_archive_find(rcs, "los.wav") >= 0;
     a->sfx = sfx_volume;
+    a->music = music_volume;
     a->positional = positional;
     a->rng = 0x1234567u;
     for (int i = 0; i < OBJ_SLOTS; i++)
@@ -272,7 +289,7 @@ void a2_audio_close(a2_audio *a)
         return;
     SDL_CloseAudioDevice(a->dev);
     for (int i = 0; i < SAMPLE_COUNT; i++)
-        free(a->samples[i].pcm);
+        free(a->samples[i].pcm), free(a->samples[i].right);
     free(a);
 }
 
@@ -280,6 +297,8 @@ int a2_audio_sfx_volume(const a2_audio *a) { return a ? a->sfx : 0; }
 
 static int start(a2_audio *a, int index, int loop, int vol, int pan, int freq)
 {
+    if (a->sfx <= 0 && index < A2_AR_MUSIC)
+        return -1;
     sample *s = get_sample(a, index);
     if (!s)
         return -1;
@@ -290,7 +309,7 @@ static int start(a2_audio *a, int index, int loop, int vol, int pan, int freq)
     int h = -1;
     if (v < VOICES) {
         voice *vc = &a->voices[v];
-        vc->sample = index;
+        vc->sample = (int)(s - a->samples); /* Autobahn Raser has its own number for it */
         vc->loop = loop;
         vc->pos = 0.0;
         vc->freq = freq ? freq : s->rate;
@@ -307,8 +326,22 @@ int a2_audio_play(a2_audio *a, int index, int loop)
 {
     if (!a)
         return -1;
-    /* 0x4286a0 / 0x428700: every sample at -500 - SFXVOLUME. */
-    return start(a, index, loop, -500 - a->sfx, 0, 0);
+    /* 0x4286a0 / 0x428700: every sample at -500 - SFXVOLUME; Autobahn Raser,
+     * 0x418fe0 / 0x419040, at -100. */
+    return start(a, index, loop, (a->ar ? -100 : -500) - a->sfx, 0, 0);
+}
+
+/* Autobahn Raser 0x418f70: the stage's song from the first moment of the race
+ * until the program ends, over and over. (A2 Racer II has the list but no songs.) */
+int a2_audio_song(a2_audio *a, const char *datadir, int index)
+{
+    if (!a || !a->ar || a->music <= 0 || index < 0 || index >= SONGS)
+        return -1;
+    char key[8];
+    snprintf(key, sizeof key, "%d", index);
+    if (!a2_ini_string(datadir, "Raser.ini", "[MUSIC]", key, a->song[index], sizeof a->song[index]))
+        return -1;
+    return start(a, A2_AR_MUSIC + index, 1, -100 - a->music, 0, 0);
 }
 
 int a2_audio_playing(const a2_audio *a, int h) { return a && voice_of(a, h) >= 0; }
@@ -398,14 +431,17 @@ void a2_audio_objects(a2_audio *a, const a2_sound_src *src, int count, float lx,
         for (int i = 0; i < OBJ_SLOTS; i++)
             if (a->slots[i].key == s->key)
                 slot = i;
-        if (dist >= OBJ_RANGE) {
+        if (dist >= (a->ar ? 500 : OBJ_RANGE)) {
             if (slot >= 0) {
                 a2_audio_stop(a, a->slots[slot].voice);
                 a->slots[slot].key = -1;
             }
             continue;
         }
-        int vol = a->dist_cb[dist] - a->sfx - 100;
+        /* Autobahn Raser 0x418f10: -500 to -2995 in a line, whatever SFXVOLUME
+         * is. It adds dx, dy and dz with their signs, so a car ahead to one side
+         * sounded as if beside the player: not taken over. */
+        int vol = a->ar ? -500 - 5 * dist : a->dist_cb[dist] - a->sfx - 100;
         if (slot >= 0 && a->slots[slot].sample != s->sample) { /* e.g. siren on/off */
             a2_audio_stop(a, a->slots[slot].voice);
             a->slots[slot].key = -1;

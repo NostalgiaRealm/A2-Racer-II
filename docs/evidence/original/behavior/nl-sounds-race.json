@@ -1,0 +1,10 @@
+{
+ "getset": {
+  "heard": true,
+  "level": 0.25
+ },
+ "go": {
+  "heard": true,
+  "level": 0.25
+ }
+}

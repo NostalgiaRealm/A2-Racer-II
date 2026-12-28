@@ -382,9 +382,10 @@ static void help_play(menu *m)
     const m_help *h = m_screens[m->screen].help;
     if (!h || h[m->help_step].control < 0) {
         m->help_step = -1;
+        m_music_update(m);
         return;
     }
-    m_sfx(m, h[m->help_step].wav);
+    m_audio_speech(m->audio, h[m->help_step].wav);
     int ms = m_audio_clip_ms(m->audio, h[m->help_step].wav);
     m->help_until = m->now + (uint32_t)(ms > 0 ? ms : 1500);
 }
@@ -392,6 +393,7 @@ static void help_play(menu *m)
 static void help_start(menu *m)
 {
     m->help_step = 0;
+    m_audio_music_duck(m->audio);
     help_play(m);
 }
 
@@ -399,6 +401,7 @@ static void help_stop(menu *m)
 {
     m->help_step = -1;
     m_audio_stop_sfx(m->audio);
+    m_music_update(m);
 }
 
 static void help_draw(menu *m, m_canvas *c)

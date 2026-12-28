@@ -18,6 +18,8 @@ m_audio *m_audio_open(const m_assets *a);
 void m_audio_close(m_audio *au);
 /* volume 1..100 as the options store it; 0 = off */
 void m_audio_sfx(m_audio *au, const char *name, int volume);
+void m_audio_speech(m_audio *au, const char *name);
+void m_audio_music_duck(m_audio *au);
 /* a clip's length in milliseconds (0 if it is missing) */
 int m_audio_clip_ms(m_audio *au, const char *name);
 void m_audio_stop_sfx(m_audio *au);

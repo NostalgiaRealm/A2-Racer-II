@@ -2435,7 +2435,120 @@
   }
  ],
  "replaced": [],
- "behavior": [],
+ "behavior": [
+  {
+   "id": "nl-new-player",
+   "source": "m_newplayer.cpp, menu.dat 1.03",
+   "how": "a new player types twelve times W, takes the first car and leaves through the garage; the save is read by its meaning",
+   "reference": "evidence/original/behavior/nl-new-player.json",
+   "port": "evidence/port/behavior/nl-new-player.json"
+  },
+  {
+   "id": "nl-every-win",
+   "source": "menu.dat 1.03, results of Game.ini (0x401ff0, 0x409870)",
+   "how": "a new player is first in every stage in order; the menu takes each result, the save is read after each one",
+   "reference": "evidence/original/behavior/nl-every-win.json",
+   "port": "evidence/port/behavior/nl-every-win.json"
+  },
+  {
+   "id": "nl-given-once",
+   "source": "menu.dat 1.03 0x401ff0",
+   "how": "a result with 123456 is taken; HELP, STANDEN and GARAGE and back, START; then a second start of the game",
+   "reference": "evidence/original/behavior/nl-given-once.json",
+   "port": "evidence/port/behavior/nl-given-once.json"
+  },
+  {
+   "id": "nl-shop-rich",
+   "source": "m_garage.cpp 0x4046f0, m_showroom.cpp, menu.dat 1.03",
+   "how": "with 300000: every part, the repair, then another car",
+   "reference": "evidence/original/behavior/nl-shop-rich.json",
+   "port": "evidence/port/behavior/nl-shop-rich.json"
+  },
+  {
+   "id": "nl-shop-poor",
+   "source": "m_garage.cpp 0x4046f0, m_showroom.cpp, menu.dat 1.03",
+   "how": "with 1600: the same clicks, nothing can be bought",
+   "reference": "evidence/original/behavior/nl-shop-poor.json",
+   "port": "evidence/port/behavior/nl-shop-poor.json"
+  },
+  {
+   "id": "nl-sounds-menu",
+   "source": "menu.dat 1.03 0x40a180, 0x40a1d0, 0x411f6f",
+   "how": "both recorded without speakers: GARAGE, five parts bought, HELP; each sample is searched in the recording, its level rounded to 0.2",
+   "reference": "evidence/original/behavior/nl-sounds-menu.json",
+   "port": "evidence/port/behavior/nl-sounds-menu.json"
+  },
+  {
+   "id": "nl-sounds-race",
+   "source": "spel.dat 1.03 0x4286a0",
+   "how": "both recorded without speakers: the countdown (levels rounded to 0.25: song and engine sound through it)",
+   "reference": "evidence/original/behavior/nl-sounds-race.json",
+   "port": "evidence/port/behavior/nl-sounds-race.json"
+  },
+  {
+   "id": "nl-sound-files",
+   "source": "the sample tables of menu.dat and spel.dat 1.03",
+   "how": "every sound in the archives: does the program name it",
+   "reference": "evidence/original/behavior/nl-sound-files.json",
+   "port": "evidence/port/behavior/nl-sound-files.json"
+  },
+  {
+   "id": "de-new-player",
+   "source": "m_newplayer.cpp, menu.dat 1.4",
+   "how": "a new player types twelve times W, takes the first car and leaves through the garage; the save is read by its meaning",
+   "reference": "evidence/original/behavior/de-new-player.json",
+   "port": "evidence/port/behavior/de-new-player.json"
+  },
+  {
+   "id": "de-every-win",
+   "source": "menu.dat 1.4, results of Game.ini (0x401ff0, 0x409870)",
+   "how": "a new player is first in every stage in order; the menu takes each result, the save is read after each one",
+   "reference": "evidence/original/behavior/de-every-win.json",
+   "port": "evidence/port/behavior/de-every-win.json"
+  },
+  {
+   "id": "de-given-once",
+   "source": "menu.dat 1.4 0x401ff0",
+   "how": "a result with 123456 is taken; HELP, STANDEN and GARAGE and back, START; then a second start of the game",
+   "reference": "evidence/original/behavior/de-given-once.json",
+   "port": "evidence/port/behavior/de-given-once.json"
+  },
+  {
+   "id": "de-shop-rich",
+   "source": "m_garage.cpp 0x4046f0, m_showroom.cpp, menu.dat 1.4",
+   "how": "with 300000: every part, the repair, then another car",
+   "reference": "evidence/original/behavior/de-shop-rich.json",
+   "port": "evidence/port/behavior/de-shop-rich.json"
+  },
+  {
+   "id": "de-shop-poor",
+   "source": "m_garage.cpp 0x4046f0, m_showroom.cpp, menu.dat 1.4",
+   "how": "with 1600: the same clicks, nothing can be bought",
+   "reference": "evidence/original/behavior/de-shop-poor.json",
+   "port": "evidence/port/behavior/de-shop-poor.json"
+  },
+  {
+   "id": "de-sounds-menu",
+   "source": "menu.dat 1.4 0x40a180, 0x40a1d0, 0x411f6f",
+   "how": "both recorded without speakers: GARAGE, five parts bought, HELP; each sample is searched in the recording, its level rounded to 0.2",
+   "reference": "evidence/original/behavior/de-sounds-menu.json",
+   "port": "evidence/port/behavior/de-sounds-menu.json"
+  },
+  {
+   "id": "de-sounds-race",
+   "source": "spel.dat 1.4 0x418f70, 0x418fe0",
+   "how": "both recorded without speakers: the countdown (levels rounded to 0.25: song and engine sound through it) and the song",
+   "reference": "evidence/original/behavior/de-sounds-race.json",
+   "port": "evidence/port/behavior/de-sounds-race.json"
+  },
+  {
+   "id": "de-sound-files",
+   "source": "the sample tables of menu.dat and spel.dat 1.4",
+   "how": "every sound in the archives: does the program name it",
+   "reference": "evidence/original/behavior/de-sound-files.json",
+   "port": "evidence/port/behavior/de-sound-files.json"
+  }
+ ],
  "cases": {
   "first-start": [
    "nl-first",
@@ -2743,6 +2856,41 @@
    "de-opt-changed",
    "de-ctl-joy",
    "de-ctl-bind"
+  ],
+  "old-save": {
+   "none": "1.0.0 is the first release of this port"
+  },
+  "new-save": [
+   "nl-new-player",
+   "de-new-player"
+  ],
+  "player-name": [
+   "nl-new-player",
+   "de-new-player"
+  ],
+  "every-win": [
+   "nl-every-win",
+   "de-every-win"
+  ],
+  "given-once": [
+   "nl-given-once",
+   "de-given-once"
+  ],
+  "shop-and-locks": [
+   "nl-shop-rich",
+   "nl-shop-poor",
+   "de-shop-rich",
+   "de-shop-poor"
+  ],
+  "sounds": [
+   "nl-sounds-menu",
+   "nl-sounds-race",
+   "de-sounds-menu",
+   "de-sounds-race"
+  ],
+  "unused-files": [
+   "nl-sound-files",
+   "de-sound-files"
   ]
  },
  "outside": []

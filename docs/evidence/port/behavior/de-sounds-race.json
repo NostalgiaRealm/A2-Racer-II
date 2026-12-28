@@ -1,0 +1,22 @@
+{
+ "3": {
+  "heard": true,
+  "level": 0.5
+ },
+ "2": {
+  "heard": true,
+  "level": 0.5
+ },
+ "1": {
+  "heard": true,
+  "level": 0.5
+ },
+ "los": {
+  "heard": true,
+  "level": 0.5
+ },
+ "m_funk": {
+  "heard": true,
+  "level": 0.5
+ }
+}
