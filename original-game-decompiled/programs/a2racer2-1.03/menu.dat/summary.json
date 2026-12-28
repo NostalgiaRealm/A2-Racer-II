@@ -1,0 +1,23 @@
+{
+ "program": "menu.dat",
+ "language": "x86:LE:32:default",
+ "compiler_spec": "windows",
+ "image_base": "00400000",
+ "ghidra_version": "12.1.4",
+ "functions": 914,
+ "decompiled": 914,
+ "assembly_only": 0,
+ "retried": 0,
+ "decompiled_with_fallback_style": 0,
+ "strings": 1899,
+ "instructions": 61171,
+ "executable_bytes": 204800,
+ "executable_bytes_without_instructions": 11196,
+ "gap_padding_bytes": 3680,
+ "gap_defined_data_bytes": 1921,
+ "gap_ambiguous_bytes": 4295,
+ "instruction_bytes_outside_functions": 8,
+ "unreachable_after_noreturn_regions": 1,
+ "unreachable_after_noreturn_bytes": 4,
+ "error_bookmarks": 14
+}

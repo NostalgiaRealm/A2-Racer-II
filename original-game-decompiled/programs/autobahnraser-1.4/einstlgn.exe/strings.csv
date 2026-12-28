@@ -1,0 +1,149 @@
+address,length,type,value,referenced_from_functions
+00406186,12,unicode,null),00402050
+00406195,6,string,null),00402050
+0040619c,16,string,runtime error ,
+004061b0,16,string,"TLOSS error
+",
+004061c0,16,string,"SING error
+",
+004061d0,16,string,"DOMAIN error
+",
+004061e0,40,string,"R6028
+- unable to initialize heap
+",
+00406208,56,string,"R6027
+- not enough space for lowio initialization
+",
+00406240,56,string,"R6026
+- not enough space for stdio initialization
+",
+00406278,40,string,"R6025
+- pure virtual function call
+",
+004062a0,56,string,"R6024
+- not enough space for _onexit/atexit table
+",
+004062d8,44,string,"R6019
+- unable to open console device
+",
+00406304,36,string,"R6018
+- unexpected heap error
+",
+00406328,48,string,"R6017
+- unexpected multithread lock error
+",
+00406358,44,string,"R6016
+- not enough space for thread data
+",
+00406384,36,string,"
+abnormal program termination
+",
+004063a8,44,string,"R6009
+- not enough space for environment
+",00403c80;0040754c
+004063d4,44,string,"R6008
+- not enough space for arguments
+",
+00406400,40,string,"R6002
+- floating point not loaded
+",
+00406428,37,string,Microsoft Visual C++ Runtime Library,00403c80
+00406454,28,string,"Runtime Error!
+
+Program: ",00403c80
+00406474,24,string,<program name unknown>,00403c80
+00406494,19,string,GetLastActivePopup,00404fe0
+004064a8,16,string,GetActiveWindow,00404fe0
+004064b8,12,string,MessageBoxA,00404fe0
+004064c4,11,string,user32.dll,00404fe0
+0040664e,21,TerminatedCString,DirectDrawEnumerateA,
+00406664,10,TerminatedCString,DDRAW.dll,
+00406670,27,TerminatedCString,WritePrivateProfileStringA,
+0040668e,22,TerminatedCString,GetPrivateProfileIntA,
+004066a4,13,TerminatedCString,KERNEL32.dll,
+004066b4,13,TerminatedCString,SendMessageA,
+004066c4,11,TerminatedCString,GetDlgItem,
+004066d2,17,TerminatedCString,CheckRadioButton,
+004066e6,15,TerminatedCString,CheckDlgButton,
+004066f8,19,TerminatedCString,IsDlgButtonChecked,
+0040670e,17,TerminatedCString,DispatchMessageA,
+00406722,17,TerminatedCString,TranslateMessage,
+00406736,13,TerminatedCString,PeekMessageA,
+00406746,11,TerminatedCString,ShowWindow,
+00406754,19,TerminatedCString,CreateDialogParamA,
+0040676a,12,TerminatedCString,MessageBoxA,
+00406778,17,TerminatedCString,RegisterClassExA,
+0040678c,10,TerminatedCString,LoadIconA,
+00406798,12,TerminatedCString,LoadCursorA,
+004067a6,13,TerminatedCString,PostMessageA,
+004067b6,15,TerminatedCString,DefWindowProcA,
+004067c8,14,TerminatedCString,DestroyWindow,
+004067d8,16,TerminatedCString,PostQuitMessage,
+004067ea,14,TerminatedCString,GetWindowRect,
+004067f8,11,TerminatedCString,USER32.dll,
+00406806,15,TerminatedCString,GetStockObject,
+00406816,10,TerminatedCString,GDI32.dll,
+00406822,17,TerminatedCString,GetModuleHandleA,
+00406836,16,TerminatedCString,GetStartupInfoA,
+00406848,16,TerminatedCString,GetCommandLineA,
+0040685a,11,TerminatedCString,GetVersion,
+00406868,12,TerminatedCString,ExitProcess,
+00406876,17,TerminatedCString,TerminateProcess,
+0040688a,18,TerminatedCString,GetCurrentProcess,
+0040689e,25,TerminatedCString,UnhandledExceptionFilter,
+004068ba,19,TerminatedCString,GetModuleFileNameA,
+004068d0,24,TerminatedCString,FreeEnvironmentStringsA,
+004068ea,20,TerminatedCString,MultiByteToWideChar,
+00406900,24,TerminatedCString,FreeEnvironmentStringsW,
+0040691a,22,TerminatedCString,GetEnvironmentStrings,
+00406932,23,TerminatedCString,GetEnvironmentStringsW,
+0040694c,20,TerminatedCString,WideCharToMultiByte,
+00406962,10,TerminatedCString,GetCPInfo,
+0040696e,7,TerminatedCString,GetACP,
+00406978,9,TerminatedCString,GetOEMCP,
+00406984,15,TerminatedCString,SetHandleCount,
+00406996,13,TerminatedCString,GetStdHandle,
+004069a6,12,TerminatedCString,GetFileType,
+004069b4,12,TerminatedCString,HeapDestroy,
+004069c2,11,TerminatedCString,HeapCreate,
+004069d0,12,TerminatedCString,VirtualFree,
+004069de,10,TerminatedCString,RtlUnwind,
+004069ea,10,TerminatedCString,WriteFile,
+004069f6,15,TerminatedCString,GetStringTypeA,
+00406a08,15,TerminatedCString,GetStringTypeW,
+00406a1a,13,TerminatedCString,GetLastError,
+00406a2a,15,TerminatedCString,SetFilePointer,
+00406a3c,9,TerminatedCString,HeapFree,
+00406a48,10,TerminatedCString,HeapAlloc,
+00406a54,13,TerminatedCString,LCMapStringA,
+00406a64,13,TerminatedCString,LCMapStringW,
+00406a74,13,TerminatedCString,VirtualAlloc,
+00406a84,15,TerminatedCString,GetProcAddress,
+00406a96,13,TerminatedCString,LoadLibraryA,
+00406aa6,13,TerminatedCString,SetStdHandle,
+00406ab6,17,TerminatedCString,FlushFileBuffers,
+00406aca,12,TerminatedCString,CloseHandle,
+00406ad8,21,TerminatedCString,GetCurrentDirectoryA,
+00406af0,17,TerminatedCString,GetFullPathNameA,
+00406b04,14,TerminatedCString,GetDriveTypeA,
+00407034,12,string,Automatisch,00401090
+0040705c,8,string,DIRECTX,004013c0;004014b0
+00407064,6,string,index,004013c0;004014b0
+0040706c,9,string,HELPDESK,004013c0;004014b0
+00407078,7,string,movies,004013c0;004014b0
+00407080,6,string,SOUND,004013c0;004014b0
+0040708c,8,string,PROGRAM,004013c0;004014b0
+00407094,6,string,focus,004013c0;004014b0
+0040709c,10,string,raser.ini,004013c0;004014b0
+004070a8,8,string,waitvbl,004013c0;004014b0
+004070b4,8,string,3dsound,004013c0;004014b0
+004070bc,12,string,texturecopy,004013c0;004014b0
+004070c8,8,string,OPTIONS,004013c0;004014b0
+004070d0,14,string,resizetexture,004013c0;004014b0
+004070e0,9,string,game.ini,004013c0;004014b0
+004070f4,33,string,"%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d",004014b0
+00407120,34,string,WinMain(): RegisterClass() failed,00401790
+00407144,17,string,Err! -7 CCWINMAP,00401790
+00407158,8,string,3DS2N64,00401790
+ffdff1ac,36,uchar[36],,
+ffdffc00,522,wchar16[261],,

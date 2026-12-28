@@ -1,0 +1,131 @@
+address,length,type,value,referenced_from_functions
+00405104,16,string,runtime error ,
+00405118,16,string,"TLOSS error
+",
+00405128,16,string,"SING error
+",
+00405138,16,string,"DOMAIN error
+",
+00405148,40,string,"R6028
+- unable to initialize heap
+",
+00405170,56,string,"R6027
+- not enough space for lowio initialization
+",
+004051a8,56,string,"R6026
+- not enough space for stdio initialization
+",
+004051e0,40,string,"R6025
+- pure virtual function call
+",
+00405208,56,string,"R6024
+- not enough space for _onexit/atexit table
+",
+00405240,44,string,"R6019
+- unable to open console device
+",
+0040526c,36,string,"R6018
+- unexpected heap error
+",
+00405290,48,string,"R6017
+- unexpected multithread lock error
+",
+004052c0,44,string,"R6016
+- not enough space for thread data
+",
+004052ec,36,string,"
+abnormal program termination
+",
+00405310,44,string,"R6009
+- not enough space for environment
+",00402850;0040631c
+0040533c,44,string,"R6008
+- not enough space for arguments
+",
+00405368,40,string,"R6002
+- floating point not loaded
+",
+00405390,37,string,Microsoft Visual C++ Runtime Library,00402850
+004053bc,28,string,"Runtime Error!
+
+Program: ",00402850
+004053dc,24,string,<program name unknown>,00402850
+004053fc,19,string,GetLastActivePopup,004035f0
+00405410,16,string,GetActiveWindow,004035f0
+00405420,12,string,MessageBoxA,004035f0
+0040542c,11,string,user32.dll,004035f0
+004055a4,13,TerminatedCString,KERNEL32.dll,
+004055b4,12,TerminatedCString,MessageBoxA,
+004055c2,17,TerminatedCString,DispatchMessageA,
+004055d6,17,TerminatedCString,TranslateMessage,
+004055ea,13,TerminatedCString,PeekMessageA,
+004055fa,13,TerminatedCString,SendMessageA,
+0040560a,11,TerminatedCString,ShowWindow,
+00405618,16,TerminatedCString,CreateWindowExA,
+0040562a,17,TerminatedCString,GetSystemMetrics,
+0040563e,17,TerminatedCString,RegisterClassExA,
+00405652,10,TerminatedCString,LoadIconA,
+0040565e,12,TerminatedCString,LoadCursorA,
+0040566c,14,TerminatedCString,DestroyWindow,
+0040567c,10,TerminatedCString,SetCursor,
+00405688,15,TerminatedCString,DefWindowProcA,
+0040569a,9,TerminatedCString,EndPaint,
+004056a6,11,TerminatedCString,BeginPaint,
+004056b4,16,TerminatedCString,PostQuitMessage,
+004056c4,11,TerminatedCString,USER32.dll,
+004056d2,15,TerminatedCString,GetStockObject,
+004056e2,10,TerminatedCString,GDI32.dll,
+004056ee,12,TerminatedCString,ExitProcess,
+004056fc,17,TerminatedCString,TerminateProcess,
+00405710,18,TerminatedCString,GetCurrentProcess,
+00405724,17,TerminatedCString,GetModuleHandleA,
+00405738,16,TerminatedCString,GetStartupInfoA,
+0040574a,16,TerminatedCString,GetCommandLineA,
+0040575c,11,TerminatedCString,GetVersion,
+0040576a,25,TerminatedCString,UnhandledExceptionFilter,
+00405786,19,TerminatedCString,GetModuleFileNameA,
+0040579c,24,TerminatedCString,FreeEnvironmentStringsA,
+004057b6,20,TerminatedCString,MultiByteToWideChar,
+004057cc,24,TerminatedCString,FreeEnvironmentStringsW,
+004057e6,22,TerminatedCString,GetEnvironmentStrings,
+004057fe,23,TerminatedCString,GetEnvironmentStringsW,
+00405818,20,TerminatedCString,WideCharToMultiByte,
+0040582e,10,TerminatedCString,GetCPInfo,
+0040583a,7,TerminatedCString,GetACP,
+00405844,9,TerminatedCString,GetOEMCP,
+00405850,15,TerminatedCString,SetHandleCount,
+00405862,13,TerminatedCString,GetStdHandle,
+00405872,12,TerminatedCString,GetFileType,
+00405880,12,TerminatedCString,HeapDestroy,
+0040588e,11,TerminatedCString,HeapCreate,
+0040589c,12,TerminatedCString,VirtualFree,
+004058aa,10,TerminatedCString,RtlUnwind,
+004058b6,10,TerminatedCString,WriteFile,
+004058c2,9,TerminatedCString,HeapFree,
+004058ce,10,TerminatedCString,HeapAlloc,
+004058da,13,TerminatedCString,LCMapStringA,
+004058ea,13,TerminatedCString,LCMapStringW,
+004058fa,15,TerminatedCString,GetStringTypeA,
+0040590c,15,TerminatedCString,GetStringTypeW,
+0040591e,13,TerminatedCString,VirtualAlloc,
+0040592e,15,TerminatedCString,GetProcAddress,
+00405940,13,TerminatedCString,LoadLibraryA,
+00405950,13,TerminatedCString,GetLastError,
+00405960,19,TerminatedCString,GetFileAttributesA,
+00405976,19,TerminatedCString,GetExitCodeProcess,
+0040598c,20,TerminatedCString,WaitForSingleObject,
+004059a2,12,TerminatedCString,CloseHandle,
+004059b0,15,TerminatedCString,CreateProcessA,
+00406020,54,string,Not enough memory is available to execute new process,00401000
+00406058,71,string,Specified file is not executable or has invalid executable-file format,00401000
+004060a0,26,string,File or path is not found,00401000
+004060bc,25,string,mode argument is invalid,00401000
+004060d8,33,string,Argument list exceeds 1024 bytes,00401000
+004060fc,6,string,MOTOR,00401000;00401120
+00406104,9,string,spel.dat,00401120
+00406110,9,string,menu.dat,00401120
+0040611c,7,string,\FIRST,00401120
+00406124,34,string,WinMain(): RegisterClass() failed,00401120
+00406148,17,string,Err! -7 CCWINMAP,00401120
+ffdff1ac,36,uchar[36],,
+ffdffc00,522,wchar16[261],,
