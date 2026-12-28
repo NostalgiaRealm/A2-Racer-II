@@ -370,6 +370,26 @@ static void ride(a2_drive *d, const a2_drive_env *e, float dt)
 
 /* 0x4404a0: move along the old velocity, turn the heading, and rotate the
  * velocity back so it keeps its world direction. */
+/* The velocity turns with the car by whole 4096ths, cut off at every step
+ * (__ftol): the shorter the step, the more of a turn is lost, so the original
+ * steered differently at every frame rate. The cut comes here as often as at
+ * its 30 pictures a second, however many are drawn. */
+static void turn_velocity(a2_drive *d, float dh, float dt, float every)
+{
+    d->turn_h += dh;
+    d->turn_t += dt;
+    if (d->turn_t < every)
+        return;
+    int ri = ((int)(-d->turn_h)) & 0xfff;
+    d->turn_h = d->turn_t = 0.0f;
+    float ra = (float)ri * HEAD_TO_RAD;
+    float rs = sinf(ra), rc = cosf(ra);
+    float nl = rc * d->v_lat - rs * d->v_fwd;
+    float nf = rs * d->v_lat + rc * d->v_fwd;
+    d->v_lat = nl;
+    d->v_fwd = nf;
+}
+
 static void integrate(a2_drive *d, float dt)
 {
     float h = floorf(d->heading);
@@ -380,13 +400,7 @@ static void integrate(a2_drive *d, float dt)
     d->z += 10.0f * dt * (sn * d->v_lat + cs * d->v_fwd);
     float dh = dt * d->yaw_rate * TURN / TWO_PI;
     d->heading += dh;
-    int ri = ((int)(-dh)) & 0xfff; /* truncated, as __ftol does */
-    float ra = (float)ri * HEAD_TO_RAD;
-    float rs = sinf(ra), rc = cosf(ra);
-    float nl = rc * d->v_lat - rs * d->v_fwd;
-    float nf = rs * d->v_lat + rc * d->v_fwd;
-    d->v_lat = nl;
-    d->v_fwd = nf;
+    turn_velocity(d, dh, dt, 0.0325f);
 }
 
 /* The original's collision response (fitted under Unicorn with
@@ -477,6 +491,19 @@ void a2_drive_body(a2_drive *d, const a2_drive_env *e, float dt)
 
 void a2_drive_integrate(a2_drive *d, float dt) { integrate(d, dt); }
 
+/* As the player's, in steps of at most a 120th: the ramps and the steering
+ * come out the same at every frame rate. keys < 0: the inputs are set already. */
+void a2_drive_steps(a2_drive *d, const a2_drive_env *e, int keys, float dt)
+{
+    int n = (int)ceilf(dt * 120.0f - 0.2f);
+    n = n < 1 ? 1 : n;
+    for (int i = 0; i < n; i++) {
+        if (keys >= 0)
+            a2_drive_keys(d, (unsigned)keys, dt / (float)n);
+        a2_drive_step(d, e, dt / (float)n);
+    }
+}
+
 /* 0x40fc30, then the engine's integration. */
 void a2_drive_step(a2_drive *d, const a2_drive_env *e, float dt)
 {
@@ -536,13 +563,7 @@ void a2_drive_integrate_move(a2_drive *d, float dt, float dx, float dz)
     d->z += dz;
     float dh = dt * d->yaw_rate * TURN / TWO_PI;
     d->heading += dh;
-    int ri = ((int)(-dh)) & 0xfff;
-    float ra = (float)ri * HEAD_TO_RAD;
-    float rs = sinf(ra), rc = cosf(ra);
-    float nl = rc * d->v_lat - rs * d->v_fwd;
-    float nf = rs * d->v_lat + rc * d->v_fwd;
-    d->v_lat = nl;
-    d->v_fwd = nf;
+    turn_velocity(d, dh, dt, 0.0039f); /* its player moves in eighths of a picture */
 }
 
 #ifdef A2_DRIVE_TEST

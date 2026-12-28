@@ -2184,6 +2184,8 @@ int main(int argc, char **argv)
         }
         if (tweak.open || halt || cd_time < CD_FLY + 4.0f)
             dt = 0.0f; /* the menu is modal in the original: the race stands still */
+        else if (cd_time - dt < CD_FLY + 4.0f)
+            dt = cd_time - (CD_FLY + 4.0f); /* only what came after GO, at any frame rate */
         /* Fixed step for headless runs, so they are reproducible.  It has to be
          * set here, before anything reads `dt`: when it was applied further
          * down, the autopilot's own stuck timer had already accumulated
@@ -2477,6 +2479,7 @@ int main(int argc, char **argv)
             drv.x = car.x;
             drv.z = car.z;
             drv.v_fwd = car.speed;
+            int keys_now = -1;
             if (gb_gas >= 0.0f && !arrested && !pulled) {
                 /* gas, then brake, at full travel; the autopilot steers so the
                  * car stays on the road */
@@ -2501,7 +2504,7 @@ int main(int argc, char **argv)
                 drv.brake = in.brake;
                 drv.steer = in.steer;
             } else {
-                a2_drive_keys(&drv, in.keys, dt);
+                keys_now = (int)in.keys;
             }
             /* Debug: A2_HANDBRAKE_AT=<frame> holds the handbrake for a second
              * from that frame, to provoke a slide in a headless run. */
@@ -2555,7 +2558,7 @@ int main(int argc, char **argv)
                 turbo_left = ar->old.turbo / 100.0f;
                 pre_h = drv.heading;
             } else
-            a2_drive_step(&drv, &denv, dt);
+            a2_drive_steps(&drv, &denv, keys_now, dt);
             denv.no_integrate = 0;
             toi.kind = TOI_NONE;
             for (int k = 0; k < 6; k++) {
@@ -2921,6 +2924,12 @@ int main(int argc, char **argv)
             }
             if (!finished)
                 race_time += dt;
+            {
+                float now_at[7] = {race_time, car.x, car.y, car.z, drv.v_fwd, drv.heading, (float)damage}, w[4];
+                memcpy(the_page.car, now_at, sizeof now_at);
+                for (int i = 0; i < 3; i++)
+                    the_page.car[7 + i] = racers && a2_racers_car_xz(racers, i, w) ? w[0] + w[1] : 0.0f;
+            }
 
             int ch = a2_scene_nearest_chunk(scene, car.x, car.z);
             if (!clock_on) {

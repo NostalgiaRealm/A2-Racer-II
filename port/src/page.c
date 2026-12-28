@@ -45,6 +45,7 @@ void a2_page_view(int w, int h, float t, float *right, float *top)
 #include <emscripten.h>
 EMSCRIPTEN_KEEPALIVE int a2_page_mode(void) { return the_page.mode; }
 EMSCRIPTEN_KEEPALIVE int a2_page_stage(void) { return the_page.stage; }
+EMSCRIPTEN_KEEPALIVE float *a2_page_car(void) { return the_page.car; }
 EMSCRIPTEN_KEEPALIVE void a2_page_room(int corner, float x, float y)
 {
     if (corner >= 0 && corner < 4) {

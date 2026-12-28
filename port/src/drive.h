@@ -40,6 +40,7 @@ typedef struct {
     float pitch;    /* +0x74, body pitch, visual */
     float heading;  /* +0x78, 4096 units per turn */
     float roll;     /* +0x7c, body roll, visual */
+    float turn_t, turn_h; /* time and turn not yet taken into the velocity (turn_velocity) */
     /* globals of the player's car */
     int gear;            /* 0x4a63e0 */
     float rpm;           /* 0x4a63d8 */
@@ -79,6 +80,7 @@ void a2_drive_init(a2_drive *d, float x, float y, float z, float heading);
 void a2_drive_keys(a2_drive *d, unsigned keys, float dt);
 /* 0x40fc30 and its callees, then 0x4404a0's integration. */
 void a2_drive_step(a2_drive *d, const a2_drive_env *e, float dt);
+void a2_drive_steps(a2_drive *d, const a2_drive_env *e, int keys, float dt);
 /* 0x40ebd0 / 0x40ece0 / 0x40ee80, and 0x4404a0, alone, for the AI drivers. */
 void a2_drive_body(a2_drive *d, const a2_drive_env *e, float dt);
 /* 0x4404a0 with a contact time: move t of the step's way, turn the whole step. */
