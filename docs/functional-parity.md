@@ -18,10 +18,11 @@ Version 1.0.0, 28 December 2026.
 | Page: keys, focus, pause, settings, touch, simulated controller with vibration, developer section, F9 | `check-page.mjs` | Playwright Chromium, Firefox, WebKit; Chrome 159 all; Firefox 162 keys, settings, controller |
 | Android | emulator, Android 15, Chrome 124, real taps; portrait and landscape; saves after Chrome was closed | pass, 60 FPS |
 | Speed | `benchmark.mjs`: phone size 800×360 at 2 pixels, processor slowed 8 times | 262 FPS (NL), 375 FPS (DE); engine 64 MB |
+| Own copy | a fresh clone built with `npm ci` and `npm run build`: byte for byte the released website; `check-page.mjs` on it at another address with a plain Python web server | pass, 64 checks |
 | Request limit | server on this computer that answers 429 or 503 after 8 requests in 4 s, with and without Retry-After | waits, says so, goes on; bytes equal the release. A cold start needs 35 requests, a race 3 more |
 | Short downloads | first or first three answers cut in half | asked again, right bytes |
 | Update of the website | stand-in 0.9.0 to 1.0.0 at the real address on this computer: returning player, open tab, clean start | saves and settings kept, 0.5 MB loaded again |
-| Desktop | Linux package; Windows installer and zip in new Wine prefixes, three cold starts each, seen before any input; name, menu, race, restart | pass |
+| Desktop | Linux package; Windows installer and zip in new Wine prefixes, three cold starts each, first screen seen within 3 seconds and before any input; name, menu, race, restart | pass |
 
 **Not tested:** real phones, real controllers and real vibration, Windows, macOS (only built), older browsers, a whole career driven by hand. The flicker test between two steps does not apply: the game makes one step for each picture.
 

@@ -55,6 +55,15 @@ Start everything through `quiet-audio` (Q below), never on Rick's screen. Run th
 
 Installed Chrome and Firefox run on the host; Firefox needs a window for WebGL, so give it its own Xvfb. On a hidden display the Linux packages need `XDG_SESSION_TYPE=x11`.
 
+## Where it is published
+
+| what | where |
+|---|---|
+| game | https://games.nostalgiarealm.com/a2racer2/, later versions with `tools/deploy-website.sh` (docs/hosting.md) |
+| card | https://www.nostalgiarealm.com/ready-to-play/, files in `/home/rick/Documents/Work/Selfhost website/Nostalgia Realm/nostalgiarealm-wp/maintenance/add-a2racer2/`; never a port version on it |
+| releases | GitHub `NostalgiaRealm/A2-Racer-II`, GitLab `Nostalgia_Realm/A2-Racer-II` (docs/releasing.md) |
+| tools for the discs | `/mnt/Storage/Cloud/YouTube/Games/A2 Racer II (1998, PC)/Tools/` |
+
 ## Controller
 
 Left stick or D-pad steers, RT and LT are gas and brake, A turbo (menus: click), B handbrake (menus: back), X skips a film (names: erases), Y camera, RB looks back (Dutch), Start pause, Back stop, L3 settings, R3 hides the port's buttons, right stick moves the menu pointer. Rumble follows the originals' force feedback (docs/functional-parity.md).
