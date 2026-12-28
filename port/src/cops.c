@@ -738,7 +738,7 @@ static int old_update(a2_cops *c, const a2_ai_player *p, float dt)
         a->cap = 1000.0f;
         a->chosen = b->preferred;
         if (!a2_old_ai_contact(a, c->scene, c->w, dt)) {
-            lanes = a2_old_ai_lanes(a, c->scene, p->vehicles, p->vehicle_count, L);
+            lanes = a2_old_ai_lanes(a, c->scene, c->w, p->vehicles, p->vehicle_count, L);
             if (k->os == 1) {
                 if (k->ot >= 40.0f || p->mode == 3 || p->mode == 6) {
                     k->os = 3;

@@ -555,7 +555,7 @@ static void old_update(a2_racers *r, float dt, float race_time)
         }
         if (!a2_old_ai_contact(a, r->scene, r->w, dt)) {
             a2_lane_info L[8];
-            int lanes = a2_old_ai_lanes(a, r->scene, p->vehicles, p->vehicle_count, L);
+            int lanes = a2_old_ai_lanes(a, r->scene, r->w, p->vehicles, p->vehicle_count, L);
             /* 0x40a390: held back when more than six chunks ahead */
             a->cap = lead >= 6 ? fmaxf(5.0f, b->preferred - (2.0f * lead - 10.0f)) : b->preferred;
             if (c->finished) {
@@ -563,7 +563,7 @@ static void old_update(a2_racers *r, float dt, float race_time)
             } else if (lanes) {
                 a->chosen = b->preferred;
                 a2_old_ai_change(a, r->scene, L,
-                                 a2_ai_race_lane(L, lanes, a->lane, b->rear_gap, b->close));
+                                 a2_ai_race_lane(L, lanes, a->lane, b->rear_gap, b->follow));
             }
             a2_old_ai_drive(a, r->scene, r->w, dt);
         }

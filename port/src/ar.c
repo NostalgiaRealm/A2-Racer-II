@@ -311,7 +311,7 @@ static void adac_drive(a2_ar *ar, const a2_drive *d, const a2_ai_vehicle *v, int
     if (near) {
         a->chosen = 0.0f;
     } else {
-        int n = a2_old_ai_lanes(a, ar->scene, v, nv, L);
+        int n = a2_old_ai_lanes(a, ar->scene, ar->aiw, v, nv, L);
         a->chosen = n ? a2_ai_lane_speed(&L[a->lane < n ? a->lane : n - 1], b->preferred, b->close,
                                          b->follow, a->chosen)
                       : b->preferred;

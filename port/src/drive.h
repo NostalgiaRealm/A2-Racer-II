@@ -33,6 +33,7 @@ typedef struct {
     float v_fwd;    /* +0x74 */
     float pitch_w;  /* +0x78, body pitch rate */
     float yaw_rate; /* +0x7c, rad/s */
+    int struck;     /* its own move ran into something (AI cars) */
     float roll_w;   /* +0x80, body roll rate */
     /* the car's 3D object */
     float x, y, z;  /* +0x50 .. +0x58 */

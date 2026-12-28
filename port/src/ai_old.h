@@ -28,11 +28,9 @@ typedef struct {
     float chosen;   /* +0x1c, set by the lane choice or the caller */
     float cap;      /* +0x18, the most it may drive */
     /* contacts (0x406430) */
-    float left[3];  /* the velocities it had after its last step */
-    int fresh;
-    float hit_time; /* since the last contact, -1 when driving */
-    float back_time;
-    int hits;
+    float hit_time;  /* since the last contact, -1 when driving */
+    float push_time; /* how long it has kept pushing */
+    float back_time; /* backing off, -1 when not */
     unsigned rng;
 } a2_old_ai;
 
@@ -41,7 +39,8 @@ int a2_old_ai_place(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w, int ch
 /* Take a car that stands somewhere into the road's hands. */
 void a2_old_ai_seat(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w);
 /* The lanes as the car sees them; returns how many there are. */
-int a2_old_ai_lanes(const a2_old_ai *a, const a2_scene *scene, const a2_ai_vehicle *v, int n,
+int a2_old_ai_lanes(const a2_old_ai *a, const a2_scene *scene, const a2_aiw *w,
+                    const a2_ai_vehicle *v, int n,
                     a2_lane_info L[8]);
 /* 1 while a contact keeps it from driving; it moves the car then. */
 int a2_old_ai_contact(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w, float dt);

@@ -3973,6 +3973,7 @@ int main(int argc, char **argv)
                             ah = first;
                     }
                     if (ah.kind != TOI_NONE) {
+                        a->d->struck = 1;
                         if (ah.kind == TOI_RAIL) {
                             collide_impulse_at(a, ah, a->e, 0.0f, 0.0f, 0.0f, 1, NULL,
                                                NULL, 0.0f, 0.0f);

@@ -57,7 +57,8 @@ static void sync(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w)
     if (!a2_aiw_wp(w, a->w0, p0, &ch, &sd))
         return;
     a->chunk = ch;
-    int ln = a2_scene_nearest_lane_side(scene, ch, a->side, a->d.x, a->d.z, NULL);
+    int at = a2_scene_track_chunk(scene, ch, a->d.x, a->d.z);
+    int ln = a2_scene_nearest_lane_side(scene, at, a->side, a->d.x, a->d.z, NULL);
     if (ln >= 0)
         a->lane = ln;
     int tl = a2_scene_nearest_lane_side(scene, ch, a->side, p0[0], p0[2], NULL);
@@ -70,17 +71,8 @@ static void sync(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w)
         if (l2 > 1e-3f)
             a->t = fmaxf(0.0f, fminf(1.0f, ((a->d.x - p0[0]) * sx + (a->d.z - p0[2]) * sz) / l2));
     }
-    int at = a2_scene_track_chunk(scene, ch, a->d.x, a->d.z);
     if (a2_scene_chunk_height(scene, at, a->d.x, a->d.z, &y))
         a->d.y = y;
-}
-
-static void keep(a2_old_ai *a)
-{
-    a->left[0] = a->d.v_lat;
-    a->left[1] = a->d.v_fwd;
-    a->left[2] = a->d.yaw_rate;
-    a->fresh = 1;
 }
 
 /* face along the road from the waypoint it is on */
@@ -126,61 +118,90 @@ void a2_old_ai_seat(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w)
     if (wp >= 0)
         a->w0 = wp;
     a->hit_time = -1.0f;
-    a->hits = 0;
+    a->d.v_lat = a->d.v_fwd = a->d.yaw_rate = 0.0f; /* 0x406390 */
     sync(a, scene, w);
-    a->fresh = 0;
 }
 
-int a2_old_ai_lanes(const a2_old_ai *a, const a2_scene *scene, const a2_ai_vehicle *v, int n,
+/* chunk, lane and how far past its waypoint; not clamped, so of two vehicles at
+ * the same waypoint the one in front has the greater t (0x408db0) */
+static a2_ai_vehicle a2_old_place_on(const a2_scene *scene, const a2_aiw *w, float x, float y,
+                                     float z, float speed, int sd)
+{
+    a2_ai_vehicle v = {x, y, z, speed, a2_scene_nearest_chunk(scene, x, z), 0, 0.0f, !sd};
+    float p0[3], p1[3];
+    int l = a2_scene_nearest_lane_side(scene, v.chunk, sd, x, z, NULL);
+    v.lane = l < 0 ? 0 : l;
+    int wp = a2_scene_lane_wp_side(scene, v.chunk, v.lane, sd);
+    int nx = wp >= 0 ? a2_aiw_link(w, wp, A2_AIW_STRAIGHT) : -1;
+    if (nx >= 0 && a2_aiw_wp(w, wp, p0, NULL, NULL) && a2_aiw_wp(w, nx, p1, NULL, NULL)) {
+        float sx = p1[0] - p0[0], sz = p1[2] - p0[2], l2 = sx * sx + sz * sz;
+        if (l2 > 1e-3f)
+            v.t = ((x - p0[0]) * sx + (z - p0[2]) * sz) / l2;
+    }
+    return v;
+}
+
+int a2_old_ai_lanes(const a2_old_ai *a, const a2_scene *scene, const a2_aiw *w,
+                    const a2_ai_vehicle *v, int n,
                     a2_lane_info L[8])
 {
-    int lanes = a2_scene_lane_count_side(scene, a->chunk, a->side);
+    /* its own place counted as every other vehicle's (0x461c70, 0x462170), not
+     * from the waypoint it drives to, which can be a chunk further on */
+    a2_ai_vehicle self =
+        a2_old_place_on(scene, w, a->d.x, a->d.y, a->d.z, a->d.v_fwd, a->side);
+    int lanes = a2_scene_lane_count_side(scene, self.chunk, a->side);
     if (lanes > 8)
         lanes = 8;
     if (lanes <= 0)
         return 0;
-    a2_ai_vehicle self = {a->d.x, a->d.y, a->d.z, a->d.v_fwd, a->chunk, a->lane, a->t, !a->side};
     a2_ai_scan_lanes(&self, v, n, lanes, L);
     return lanes;
 }
 
+/* 0x406430. Only the car whose own move ran into something gets the contact
+ * (object +0x38, set by its own collision test): a car hit from behind keeps
+ * the push and drives on. The original counts frames; the counts are times
+ * here, at the 30 frames a second it was made for. */
 int a2_old_ai_contact(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w, float dt)
 {
-    /* another car's push shows in the velocities */
-    int hit = a->fresh && (fabsf(a->d.v_lat - a->left[0]) > 0.3f ||
-                           fabsf(a->d.v_fwd - a->left[1]) > 0.3f ||
-                           fabsf(a->d.yaw_rate - a->left[2]) > 0.05f);
-    if (hit) {
-        a->hits = a->hit_time < 0.0f ? 1 : a->hits + (a->hit_time > 0.1f);
-        a->hit_time = 0.0f;
-        a->back_time = 0.0f;
-    }
-    if (a->hit_time < 0.0f)
-        return 0;
-    a->hit_time += dt;
-    a->d.yaw_rate = 0.0f;
-    if (a->hits > 5) {
-        /* wedged: back off at 3 m/s for a while */
+    int hit = a->d.struck;
+    a->d.struck = 0;
+    if (a->hit_time < 0.0f) {
+        if (!hit)
+            return 0;
+        a->hit_time = a->push_time = 0.0f;
+        a->back_time = -1.0f;
+        a->d.yaw_rate = 0.0f;
+    } else if (a->back_time >= 0.0f) {
+        /* wedged: backing off */
         a->back_time += dt;
-        a->d.v_lat = 0.0f;
-        a->d.v_fwd = -3.0f;
-        if (a->back_time > 5.0f)
+        if (a->back_time > 5.0f) {
             a2_old_ai_seat(a, scene, w);
+            a->back_time = -1.0f;
+            a->hit_time = a->push_time = 0.0f;
+        }
+    } else if (hit) {
+        a->hit_time = 0.0f;
+        a->push_time += dt;
+        if (a->push_time > 5.0f / 30.0f) {
+            a->d.v_fwd = -3.0f;
+            a->back_time = 0.0f;
+        }
     } else {
         float k = powf(0.95f, dt * 30.0f);
         a->d.v_lat *= k;
         a->d.v_fwd *= k;
-        if (a->hit_time >= 0.5f) {
-            a->d.v_lat = a->d.v_fwd = 0.0f;
+        a->d.yaw_rate *= k;
+        a->push_time = 0.0f;
+        a->hit_time += dt;
+        if (a->hit_time > 0.5f)
             a2_old_ai_seat(a, scene, w);
-        }
     }
     a2_drive_integrate(&a->d, dt);
     float y;
     int at = a2_scene_track_chunk(scene, a->chunk, a->d.x, a->d.z);
     if (a2_scene_chunk_height(scene, at, a->d.x, a->d.z, &y))
         a->d.y = y;
-    keep(a);
     return 1;
 }
 
@@ -196,14 +217,17 @@ void a2_old_ai_change(a2_old_ai *a, const a2_scene *scene, const a2_lane_info *L
     const a2_old_beh *b = a2_old_behaviour(a->beh, a->easy);
     int to = want < a->tlane ? a->tlane - 1 : want > a->tlane ? a->tlane + 1 : -1;
     int nw = to >= 0 ? a2_scene_lane_wp_side(scene, a->chunk, to, a->side) : -1;
-    float here = L ? a2_ai_lane_speed(&L[cur], b->preferred, b->close, b->follow, a->chosen) : 0.0f;
     if (nw >= 0 && nw != a->w0) {
-        if (L)
-            a->chosen = 0.5f * (here + a2_ai_lane_speed(&L[want], b->preferred, b->close, b->follow,
-                                                        a->chosen));
         a->w0 = nw;
         a->tlane = to;
-    } else if (L) {
+    }
+    if (L) {
+        /* between two lanes the mean of what both allow (0x40a280) */
+        int tl = a->tlane < 0 ? 0 : a->tlane >= lanes ? lanes - 1 : a->tlane;
+        float here = a2_ai_lane_speed(&L[cur], b->preferred, b->close, b->follow, a->chosen);
+        if (tl != cur)
+            here = 0.5f * (here + a2_ai_lane_speed(&L[tl], b->preferred, b->close, b->follow,
+                                                   a->chosen));
         a->chosen = here;
     }
 }
@@ -220,7 +244,6 @@ int a2_old_ai_drive(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w, float 
         a->d.v_fwd = fmaxf(0.0f, a->d.v_fwd - b->decel * dt);
         a->d.yaw_rate = 0.0f;
         a2_drive_integrate(&a->d, dt);
-        keep(a);
         return 0;
     }
     for (int k = 0; k < b->ahead; k++)
@@ -252,28 +275,18 @@ int a2_old_ai_drive(a2_old_ai *a, const a2_scene *scene, const a2_aiw *w, float 
         a->w0 = w1;
     a2_drive_integrate(&a->d, dt);
     sync(a, scene, w);
-    keep(a);
     return 1;
 }
 
 a2_ai_vehicle a2_old_vehicle(const a2_scene *scene, const a2_aiw *w, float x, float y, float z,
                              float speed, int *side)
 {
-    a2_ai_vehicle v = {x, y, z, speed, a2_scene_nearest_chunk(scene, x, z), 0, 0.0f, 0};
-    float far[2] = {1e30f, 1e30f}, p0[3], p1[3];
-    int l0 = a2_scene_nearest_lane_side(scene, v.chunk, 0, x, z, &far[0]);
-    int l1 = a2_scene_nearest_lane_side(scene, v.chunk, 1, x, z, &far[1]);
+    float far[2] = {1e30f, 1e30f};
+    int ch = a2_scene_nearest_chunk(scene, x, z);
+    int l0 = a2_scene_nearest_lane_side(scene, ch, 0, x, z, &far[0]);
+    int l1 = a2_scene_nearest_lane_side(scene, ch, 1, x, z, &far[1]);
     int sd = l1 >= 0 && (l0 < 0 || far[1] <= far[0]);
-    v.lane = sd ? l1 : l0 < 0 ? 0 : l0;
-    v.oncoming = !sd;
     if (side)
         *side = sd;
-    int wp = a2_scene_lane_wp_side(scene, v.chunk, v.lane, sd);
-    int nx = wp >= 0 ? a2_aiw_link(w, wp, A2_AIW_STRAIGHT) : -1;
-    if (nx >= 0 && a2_aiw_wp(w, wp, p0, NULL, NULL) && a2_aiw_wp(w, nx, p1, NULL, NULL)) {
-        float sx = p1[0] - p0[0], sz = p1[2] - p0[2], l2 = sx * sx + sz * sz;
-        if (l2 > 1e-3f)
-            v.t = fmaxf(0.0f, fminf(1.0f, ((x - p0[0]) * sx + (z - p0[2]) * sz) / l2));
-    }
-    return v;
+    return a2_old_place_on(scene, w, x, y, z, speed, sd);
 }
