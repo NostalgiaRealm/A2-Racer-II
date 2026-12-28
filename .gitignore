@@ -1,14 +1,9 @@
-# The game itself (copyrighted, large) and everything derived from it
-/A2 Racer II*
-/.work/
-# Build output and caches
-/port/build/
-/port/web/out/
+/work/
+/build/
+/dist/
+/release/
+/toolchain/
+/node_modules/
+/evidence/
 __pycache__/
-*.pyc
-# Vendored rizin executables (tools, see open question 19)
-/tools/rizin
-/tools/rz-asm
-/tools/rz-bin
-# Local state of assistants
-/.claude/
+/port/web/out/
