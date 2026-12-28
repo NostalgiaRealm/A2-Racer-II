@@ -250,3 +250,8 @@ int SDL_ConvertAudio(SDL_AudioCVT *c)
     c->len_cvt = m * 4;
     return 0;
 }
+
+#if __has_feature(address_sanitizer)
+/* MEMORY_CHECK=1 tools/build-engine.sh: freed memory is kept aside only for a while */
+const char *__asan_default_options(void) { return "quarantine_size_mb=16"; }
+#endif

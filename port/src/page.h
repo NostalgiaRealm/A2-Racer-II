@@ -11,7 +11,9 @@ typedef struct {
      * their own corner (x inwards, y inwards) */
     float room[4][2]; /* top left, top right, bottom left, bottom right */
     int stage;       /* the race's, 0.. */
-    float car[12];   /* for the checks: race time, the player's x y z, speed, heading, damage, and 3 opponents' x+z (else 0) */
+    int force;       /* force feedback, of its joystick 4: bit 0 a hit since the page last looked, bit 1 the turbo or the handbrake pushes */
+    int guide;       /* fill car[10] and [11] */
+    float car[12];   /* for the checks: race time, the player's x y z, speed, heading, damage, 3 opponents' x+z (else 0), and which way the road goes, near and further */
 } a2_page;
 extern a2_page the_page;
 

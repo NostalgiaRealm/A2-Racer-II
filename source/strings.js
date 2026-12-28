@@ -30,6 +30,7 @@ const WORDS = {
   controls: ['Besturing', 'Controls', 'Steuerung'],
   touch: ['Aanraakbediening', 'Touch controls', 'Touch-Steuerung'],
   deadzone: ['Dode zone van de controller', 'Controller dead zone', 'Tote Zone des Controllers'],
+  vibration: ['Trillen van de controller', 'Controller vibration', 'Vibration des Controllers'],
   skipButton: ['Overslaanknop tonen', 'Show skip button', 'Überspringen-Knopf anzeigen'],
   skip: ['Overslaan', 'Skip', 'Überspringen'],
   keys: ['Toetsen en knoppen', 'Keys and buttons', 'Tasten und Knöpfe'],

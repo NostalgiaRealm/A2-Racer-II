@@ -544,6 +544,9 @@ export class App {
         else if (pad && this.input === 'pad') this.engine.joystick(pad.x, pad.drive, (pad.held(PAD.B) ? HANDBRAKE : 0) | (pad.held(PAD.A) ? TURBO : 0));
         else this.engine.joystick(0, 0, 0);
       }
+      const force = this.engine.force();
+      const shakes = this.running && mode === MODE.DRIVE && this.input === 'pad' && this.settings.get('vibration');
+      this.pads.rumble(shakes ? force : 0, shakes ? now : Infinity);
       if (this.dirty) this.layout();
       this.countFrames(now);
       if (this.waitsSince && now - this.waitsSince > 250) showProgress(this.engine.files.part());

@@ -343,10 +343,19 @@ int main(int argc, char **argv)
     if (argc > 2 && strcmp(argv[2], "--view") == 0) { /* tests: straight into a race */
         argv[2] = argv[1];
         a2_ini_write(argv[1], "Game.ini", "[PLAYER]", "damage", "0");
+        if (argc > 3 && strncmp(argv[3], "etappe", 6) == 0)
+            the_page.stage = atoi(argv[3] + 6);
         return a2view_main(argc - 1, argv + 1);
     }
 #endif
     for (int i = 2; i < argc; i++) {
+#ifdef A2_WEB
+        if (strcmp(argv[i], "--env") == 0 && i + 2 < argc) { /* the checks: a debug setting */
+            setenv(argv[i + 1], argv[i + 2], 1);
+            i += 2;
+            continue;
+        }
+#endif
         if (strcmp(argv[i], "--shot") == 0 && i + 2 < argc) {
             shot_screen = argv[++i];
             shot_path = argv[++i];

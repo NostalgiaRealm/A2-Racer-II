@@ -1925,6 +1925,7 @@ int main(int argc, char **argv)
     toi_hit toi = {TOI_NONE, -1, {0.0f, 0.0f}, {0.0f, 0.0f}};
     /* impulses the steps applied this frame, per TOI kind: the largest
      * magnitude, and the obstacle (-2 none) */
+    struct { float still, x, z, ahead, behind, loose_until; } jam = {0};
     float step_j[6];
     int step_idx[6];
     int cam_smooth_on = 1;         /* camera +0x6c */
@@ -2532,6 +2533,7 @@ int main(int argc, char **argv)
             pre_x = drv.x;
             pre_z = drv.z;
             pre_h = drv.heading;
+            int loose = race_time < jam.loose_until;
             /* The driving model once (0x40fc30), then the engine moves the
              * player in 8 steps of dt/8 (0x440fb0: [0x4e65d8] is the player),
              * each only as far as its earliest contact (0x44a0f0, contact.c)
@@ -2578,19 +2580,19 @@ int main(int argc, char **argv)
                     cidx[nc++] = i;
                 }
                 int sidx[64];
-                int ns = a2_scene_solid_boxes(scene, pc, cand + nc, sidx, 64);
+                int ns = loose ? 0 : a2_scene_solid_boxes(scene, pc, cand + nc, sidx, 64);
                 for (int i = 0; i < ns; i++) {
                     ckind[nc] = TOI_OBJECT;
                     cidx[nc++] = sidx[i];
                 }
-                for (int i = 0; traffic && i < a2_traffic_count(traffic) && nc < 320; i++)
+                for (int i = 0; traffic && !loose && i < a2_traffic_count(traffic) && nc < 320; i++)
                     if (a2_traffic_car_box(traffic, i, &cand[nc]) &&
                         fabsf(cand[nc].x - drv.x) < 300.0f && fabsf(cand[nc].z - drv.z) < 300.0f) {
                         ckind[nc] = TOI_TRAFFIC;
                         cidx[nc++] = i;
                     }
                 for (int kind = 0; kind < 2; kind++) {
-                    int cnt = kind == 0 ? a2_racers_count(racers) : a2_cops_count(cops);
+                    int cnt = loose ? 0 : kind == 0 ? a2_racers_count(racers) : a2_cops_count(cops);
                     for (int i = 0; i < cnt && nc < 320; i++) {
                         a2_drive *od = kind == 0 ? a2_racer_drive(racers, i) : a2_cop_drive(cops, i);
                         if (!od || fabsf(od->x - drv.x) > 300.0f || fabsf(od->z - drv.z) > 300.0f)
@@ -2927,8 +2929,35 @@ int main(int argc, char **argv)
             {
                 float now_at[7] = {race_time, car.x, car.y, car.z, drv.v_fwd, drv.heading, (float)damage}, w[4];
                 memcpy(the_page.car, now_at, sizeof now_at);
-                for (int i = 0; i < 3; i++)
-                    the_page.car[7 + i] = racers && a2_racers_car_xz(racers, i, w) ? w[0] + w[1] : 0.0f;
+                if (the_page.guide) { /* the checks: which way a driver with keys should steer; left is above 0 */
+                    static int lane = 1, over = 0;
+                    int at = a2_scene_nearest_chunk(scene, car.x, car.z), here = a2_scene_nearest_lane(scene, at, car.x, car.z);
+                    if (here >= 0 && (!over || here == lane)) {
+                        lane = here;
+                        over = 0;
+                    }
+                    for (int d = -1; traffic && !over && d < 2 && lane_blocked(scene, traffic, at, lane); d += 2)
+                        if (lane + d >= 0 && lane + d < a2_scene_lane_count(scene, at) && !lane_blocked(scene, traffic, at, lane + d)) {
+                            lane += d;
+                            over = 1;
+                        }
+                    the_page.car[10] = lane_follow_steer(scene, &car, at, lane, 3);
+                    the_page.car[11] = lane_follow_steer(scene, &car, at, lane, 8);
+                    /* against a barrier: first off it */
+                    static float out[2], off_until;
+                    if (toi.kind == TOI_RAIL) {
+                        out[0] = -toi.n[0];
+                        out[1] = -toi.n[1];
+                        off_until = race_time + 0.6f;
+                    }
+                    if (race_time < off_until && race_time > off_until - 1.0f) {
+                        float d = atan2f(out[0], -out[1]) * 180.0f / (float)M_PI - car.yaw;
+                        while (d > 180.0f) d -= 360.0f;
+                        while (d < -180.0f) d += 360.0f;
+                        if (d > 80.0f || d < -80.0f) /* the nose still points at it */
+                            the_page.car[10] = d > 0.0f ? 1.0f : -1.0f;
+                    }
+                }
             }
 
             int ch = a2_scene_nearest_chunk(scene, car.x, car.z);
@@ -3032,7 +3061,7 @@ int main(int argc, char **argv)
              * the port does not move them. */
             float obj_push[2] = {0.0f, 0.0f};
             int obj_type = 0, obj_inst = -1;
-            int objhit = a2_scene_collide_objects(scene, ch, &car.x, &car.z, car_half_width,
+            int objhit = !loose && a2_scene_collide_objects(scene, ch, &car.x, &car.z, car_half_width,
                                                   obj_push, &obj_type, &obj_inst);
             if (!objhit && toi.kind == TOI_OBJECT) { /* stopped at it by the move */
                 obj_inst = toi.idx;
@@ -3082,7 +3111,7 @@ int main(int argc, char **argv)
              * share of the impulse along its heading. */
             float push[2] = {0.0f, 0.0f};
             int who = -1;
-            int trhit = traffic && a2_traffic_collide(traffic, &car.x, &car.z, car_half_width, push, &who);
+            int trhit = traffic && !loose && a2_traffic_collide(traffic, &car.x, &car.z, car_half_width, push, &who);
             if (!trhit && toi.kind == TOI_TRAFFIC) { /* stopped at it by the move */
                 who = toi.idx;
                 push[0] = -toi.n[0];
@@ -3128,6 +3157,8 @@ int main(int argc, char **argv)
             for (int kind = 0; kind < 2; kind++) {
                 int whoa = -1;
                 float pa[2] = {0.0f, 0.0f};
+                if (loose)
+                    break;
                 int hitp = kind == 0
                                ? a2_racers_collide(racers, &car.x, &car.z, car_half_width, pa, &whoa)
                                : a2_cops_collide(cops, &car.x, &car.z, car_half_width, pa, &whoa);
@@ -3187,6 +3218,35 @@ int main(int argc, char **argv)
             /* (A -6 m/s cap here, from the port's old invented impulse, also
              * held reversing to 21.6 km/h; the drive model's own limit,
              * -13.333 m/s from 0x40f0d0, is the original's.) */
+            /* Port fix.  A car wedged between others takes over their speed
+             * and they its: no contact is closing any more, so nothing takes
+             * the speed away while nothing moves, and neither throttle nor
+             * reverse gets the player out.  The speed follows what the car
+             * really covers; and one that got nowhere for a while with both
+             * throttle and reverse passes through vehicles and posts for a
+             * moment (not through the barriers). */
+            if (dt > 0.0f && !arrested && !finished && !pulled && !autopilot && !drive_test) {
+                float went = hypotf(car.x - pre_x, car.z - pre_z) * 0.1f / dt;
+                int slow = went < 0.8f;
+                jam.still = slow && fabsf(drv.v_fwd) > 2.0f ? jam.still + dt : 0.0f;
+                if (jam.still > 0.3f) {
+                    drv.v_fwd = drv.v_lat = 0.0f;
+                    jam.still = 0.0f;
+                }
+                if (hypotf(car.x - jam.x, car.z - jam.z) > 25.0f || drv.handbrake) {
+                    jam.x = car.x;
+                    jam.z = car.z;
+                    jam.ahead = jam.behind = 0.0f;
+                } else if (drv.throttle > 0.0f)
+                    jam.ahead += dt;
+                else if (drv.brake > 0)
+                    jam.behind += dt;
+                if (jam.ahead > 1.5f && jam.behind > 1.5f && jam.ahead + jam.behind > 4.0f) {
+                    fprintf(stderr, "jam: loose at %.1f s, chunk %d\n", race_time, ch);
+                    jam.loose_until = race_time + 1.5f;
+                    jam.ahead = jam.behind = 0.0f;
+                }
+            }
             car.speed = drv.v_fwd;
             if (getenv("A2_COL_LOG") && (touching || last_obj_hit || was_hitting_car))
                 fprintf(stderr, "col t=%.2f chunk %d rail %d obj %d (type %d) car %d v_fwd %.1f v_lat %.1f w %.2f\n",
@@ -3234,6 +3294,13 @@ int main(int argc, char **argv)
              * going; otherwise an impact plays graded on the magnitude,
              * carsoft / carmid / carhard (25-30) at 18000 and 25000, one of
              * two at random.  Every call restarts the 300 ms. */
+            /* player_hit (0x427de0) and the step (plr_car.cpp): hits, and the
+             * turbo while it burns or the handbrake while the car moves */
+            {
+                int push = turbo_on;
+                push |= drv.handbrake && !denv.forced_handbrake && fabsf(drv.v_fwd) > 3.6f;
+                the_page.force = (the_page.force & 1) | (col_mag >= 0.0f) | push << 1;
+            }
             if (audio && col_mag >= 0.0f) {
                 if (race_time - snd_last_col < 0.3f) {
                     if (col_mag < 18000.0f && car.speed > 1.0f && !a2_audio_playing(audio, snd_scrape))

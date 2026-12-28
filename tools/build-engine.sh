@@ -1,10 +1,12 @@
 #!/bin/sh
 # Builds the game program for the page: build/engine/a2racer2.{js,wasm}.
 #   tools/build-engine.sh     needs Emscripten 7.0.5 (source toolchain/emsdk/emsdk_env.sh)
+# MEMORY_CHECK=1 makes build/engine-check, which stops at any access outside a table.
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PORT=$ROOT/port
-OUT=${OUT:-$ROOT/build/engine}
+OUT=${OUT:-$ROOT/build/engine${MEMORY_CHECK:+-check}}
+[ -z "$MEMORY_CHECK" ] || CFLAGS="-O1 -g2 -fsanitize=address,bounds,shift,integer-divide-by-zero,null"
 mkdir -p "$OUT"
 cd "$PORT"
 # the source lists of a2core, a2view and a2menu in CMakeLists.txt

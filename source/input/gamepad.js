@@ -62,6 +62,27 @@ export class Gamepads {
     return result;
   }
 
+  /**
+   * The force feedback of the original's joystick: a push of 0.2 s at a hit and one as long as the
+   * turbo burns or the handbrake holds a moving car, both at 0.75 of its strength. Its spring is
+   * the stick's own.
+   */
+  rumble(force, now) {
+    const pad = this.index === null ? null : [...(navigator.getGamepads?.() || [])][this.index];
+    const motor = pad?.vibrationActuator;
+    if (force & 1) this.hitUntil = now + 200;
+    const strong = now < (this.hitUntil || 0) ? 0.75 : 0;
+    const weak = strong || (force & 2 ? 0.75 : 0);
+    const kind = `${strong} ${weak}`;
+    if (kind === (this.shakes || '0 0') && (!weak || now - this.shookAt < 150)) return;
+    this.shakes = kind;
+    this.shookAt = now;
+    try {
+      if (!weak) motor?.reset?.()?.catch?.(() => {});
+      else motor?.playEffect?.('dual-rumble', { duration: 250, startDelay: 0, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => {});
+    } catch { /* a controller without it */ }
+  }
+
   /** What is down now counts only after it went up: on the way to and from another screen. */
   settle() {
     const pad = this.find();

@@ -76,6 +76,7 @@ export class SettingsPanel {
         <h3>${t('controls')}</h3>
         ${select('touch', t('touch'), [['auto', t('automatic')], ['on', t('on')], ['off', t('off')]])}
         ${range('deadzone', t('deadzone'), 0, 50, 5)}
+        ${check('vibration', t('vibration'))}
         ${check('skipButton', t('skipButton'))}
         <details><summary>${t('keys')}</summary><table><tr><th>${t('action')}</th><th>${t('keyboard')}</th><th>${t('controller')}</th></tr>
         ${KEYS(this.actions.lookBack).map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</table><p class="note">* ${t('keysNote')}</p></details>

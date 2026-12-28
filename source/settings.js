@@ -8,7 +8,7 @@ const KEY = 'a2racer2:settings';
 
 const DEFAULTS = {
   resolution: 'auto', scale: 100, msaa: 0, fps: false, fullscreen: false,
-  volume: 100, mute: false, touch: 'auto', deadzone: 15, skipButton: true, developer: false, edition: null,
+  volume: 100, mute: false, touch: 'auto', deadzone: 15, skipButton: true, vibration: true, developer: false, edition: null,
 };
 
 /** GPU memory for the picture's own buffers: more could make the browser drop the whole context. */

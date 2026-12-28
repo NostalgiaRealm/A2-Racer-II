@@ -98,6 +98,9 @@ export class Engine {
     });
   }
 
+  /** Bit 0: a hit since the last look; bit 1: the turbo or the handbrake pushes. */
+  force() { return this.module?._a2_page_force?.() || 0; }
+
   pause(on) {
     if (on === this.paused) return;
     this.clock();

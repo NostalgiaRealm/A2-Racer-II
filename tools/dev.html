@@ -13,7 +13,7 @@ canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devi
 const manifest = await (await fetch(`../build/data/${q.get('edition') || 'nl'}.json`)).json();
 const saves = {}; // save=folder/of/files,... of tools/make-save.py
 for (const file of (q.get('save') || '').split(',').filter(Boolean)) saves[/ras$/i.test(file) ? 'SLOTS.RAS' : /menu.ini$/i.test(file) ? 'menu.ini' : /(pmp|dmp)$/i.test(file) ? file.split('/').pop() : 'Game.ini'] = new Uint8Array(await (await fetch(`../${file}`)).arrayBuffer());
-const engine = new Engine({ canvas, manifest, saves, urls: { script: '../../build/engine/a2racer2.js', wasm: '../build/engine/a2racer2.wasm', speaker: '../source/engine/speaker.js', data: '../build/data/' }, onsave: (f) => { window.saved = f; }, onwait: (on) => { window.waits = (window.waits || 0) + on; } });
+const engine = new Engine({ canvas, manifest, saves, urls: { script: `../../build/${q.get('engine') || 'engine'}/a2racer2.js`, wasm: `../build/${q.get('engine') || 'engine'}/a2racer2.wasm`, speaker: '../source/engine/speaker.js', data: '../build/data/' }, onsave: (f) => { window.saved = f; }, onwait: (on) => { window.waits = (window.waits || 0) + on; } });
 engine.verbose = true;
 await engine.start();
 window.engine = engine;

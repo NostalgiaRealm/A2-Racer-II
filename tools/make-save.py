@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Writes a prepared SLOTS.RAS for comparing screens and for the checks.
 
-    python3 tools/make-save.py nl|de full|half|last|first|broken OUT
+    python3 tools/make-save.py nl|de full|half|last|first|broken|sSTAGE,CAR[,DAMAGE] OUT
 
 full: nine players with the longest names; the first has finished the career, with everything
 bought and damage. half: one player before stage 4 with little money. last: one player before
-the last stage, first in every stage so far. first: one new player. broken: half with 97 % damage. The layout is in port/src/menu/mcareer.h."""
+the last stage, first in every stage so far. first: one new player. sSTAGE,CAR,DAMAGE: one player before that stage in that car. broken: half with 97 % damage. The layout is in port/src/menu/mcareer.h."""
 import struct
 import sys
 
@@ -49,6 +49,9 @@ elif kind == 'broken':
     slots = [slot(1, 1, 'Rick', 2, 3, 1600, (0, 1, 97, 0, 0, 0), 1)] + [slot() for _ in range(8)]
 elif kind == 'first':
     slots = [slot(1, 1, 'Rick', 2)] + [slot() for _ in range(8)]
+elif kind[0] == 's':  # a stage (0..), a car (0..6) and the damage, for the checks
+    stage, car, damage = ([int(n) for n in kind[1:].split(',')] + [0])[:3]
+    slots = [slot(1, 1, 'Rick', car, stage, 20000, (0, 0, damage, 0, 0, 0), 1)] + [slot() for _ in range(8)]
 else:
     slots = [slot(1, 1, 'Rick', 6, STAGES - 1, 200000, (1, 1, 0, 1, 1, 1), 0)] + [slot() for _ in range(8)]
 open(out, 'wb').write(b''.join(slots))
