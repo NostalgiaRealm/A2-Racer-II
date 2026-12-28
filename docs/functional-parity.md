@@ -41,6 +41,7 @@ Changed: light by default, the settings program, the state of the 3D picture, ha
 | Website update from 1.0.0: returning player, open tab, clean start | player and settings kept, 1.0 MB loaded |
 | The live switch from 1.0.0 to 1.0.1: player and tab made on the live 1.0.0, then the update | player, settings and open tab kept, no refused requests |
 | Live website, signed out: every file, errors, all parts in the three browsers | pass. With three browsers and a package build at once some parts failed: WebKit was read before its save, which is written every 30 pictures (the check now waits), and Firefox ran out of time; both pass afterwards |
+| Packages 1.0.1: Linux; Windows installer and zip in new Wine prefixes, three starts each, first screen within 3 seconds, name, showroom, race | pass |
 
 Not repeated: the first stage driven to the finish, Android, request limits.
 
